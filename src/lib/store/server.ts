@@ -92,7 +92,7 @@ async function readRaw(): Promise<SiteStore> {
 }
 
 /** 페이지 렌더링용 — 저장 시 무효화되는 캐시 */
-export const getStore = unstable_cache(
+const cachedStore = unstable_cache(
   async () => {
     try {
       return await readRaw();
@@ -102,9 +102,14 @@ export const getStore = unstable_cache(
     }
   },
   // 키를 바꾸면 이전 배포의 캐시를 버리고 새로 읽습니다. 저장할 때마다 태그로 즉시 무효화됩니다.
-  ["hyperd-site-store-v3"],
+  ["hyperd-site-store-v4"],
   { tags: [TAG] },
 );
+
+/** 캐시에 예전 형식으로 저장된 값이 있어도 항상 최신 형식으로 맞춰서 돌려줍니다. */
+export async function getStore(): Promise<SiteStore> {
+  return normalize(await cachedStore());
+}
 
 /** 원본 기본값 + 관리자가 저장한 묶음 = 사이트에 보이는 최종 데이터 */
 export function mergeData(s: SiteStore): SiteDataSet {
