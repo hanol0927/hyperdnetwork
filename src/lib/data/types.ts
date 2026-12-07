@@ -56,6 +56,8 @@ export type SiteDataSet = {
   commands: DCommand[];
   contents: DContent[];
   items: DItem[];
+  /** 보상 상자 등에 쓰이는 공통 아이템 이름 (아이템 도감에 있는 아이템은 items에서 관리) */
+  catalog: DItem[];
   systems: DSystem[];
   playerApiTiers: DApiTier[];
   ownerApiTiers: DApiTier[];

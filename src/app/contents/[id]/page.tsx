@@ -56,7 +56,7 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
         )}
       </div>
 
-      <Section id="overview" title="개요" actions={<DataEditButton dataset="contents" label="콘텐츠 편집" />}>
+      <Section id="overview" title="개요" actions={<DataEditButton dataset="contents" focusId={c.id} label="이름 · 정보 수정" title={`${c.name} 수정`} />}>
         <dl className="divide-y divide-line border-y border-line">
           <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-6">
             <dt className="text-[14px] text-fg-3">분류</dt>

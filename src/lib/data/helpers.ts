@@ -2,9 +2,11 @@ import { catalogByKey, wikiItems } from "@/data/items";
 import { boxes, type BoxId } from "@/data/api-rewards";
 import type { SiteDataSet } from "./types";
 
-/** 아이템 이름: 아이템 도감(편집 가능) → 공통 아이템 목록 → 키 순으로 찾음 */
+/** 아이템 이름: 아이템 도감 → 공통 아이템(둘 다 편집 가능) → 원본 목록 → 키 순으로 찾음 */
+export const isWikiItem = (data: SiteDataSet, key: string) => data.items.some((i) => i.key === key);
+
 export function itemName(data: SiteDataSet, key: string) {
-  return data.items.find((i) => i.key === key)?.name ?? catalogByKey[key]?.name ?? key;
+  return data.items.find((i) => i.key === key)?.name ?? data.catalog.find((i) => i.key === key)?.name ?? catalogByKey[key]?.name ?? key;
 }
 
 /** 아이템 상세 텍스트의 원본 값 (관리자가 추가한 아이템은 모두 비어 있음) */

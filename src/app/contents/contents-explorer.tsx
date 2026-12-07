@@ -9,6 +9,7 @@ import { ContentThumbnail } from "@/components/media";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
 import { useData } from "@/components/site-data";
+import { DataEditButton } from "@/components/admin/data-editor";
 
 type Filter = "all" | ContentCategory;
 
@@ -86,7 +87,9 @@ export function ContentsExplorer() {
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.98 }}
                       transition={{ duration: 0.2 }}
+                      className="relative"
                     >
+                      <DataEditButton dataset="contents" focusId={c.id} label="수정" title={`${c.name} 수정`} className="absolute top-2 right-2 z-10 shadow-[var(--shadow-pop)]" />
                       <Link href={`/contents/${c.id}`} className="group flex h-full flex-col">
                         <div className="overflow-hidden rounded-[12px]">
                           <div className="transition-transform duration-300 group-hover:scale-[1.02]">

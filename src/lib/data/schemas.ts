@@ -44,6 +44,7 @@ const rid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
 const catalogOptions = (data: SiteDataSet): Option[] => {
   const map = new Map<string, string>();
   itemCatalog.forEach((i) => map.set(i.key, i.name));
+  data.catalog.forEach((i) => map.set(i.key, i.name));
   data.items.forEach((i) => map.set(i.key, i.name));
   return [...map].map(([value, label]) => ({ value, label }));
 };
@@ -175,6 +176,16 @@ export const SCHEMAS: Record<DatasetKey, DatasetSchema> = {
     summary: (i) => String(i.name || "새 아이템"),
     fields: [{ key: "name", label: "아이템 이름", type: "text", required: true, max: 40 }],
   },
+  catalog: {
+    kind: "list",
+    title: "보상 아이템 이름",
+    description: "API 보상 상자 구성품 등에 쓰이는 아이템 이름입니다. 아이템 도감에 있는 아이템(텔포권 등)의 이름은 '아이템 도감'에서 바꿉니다. 새 아이템을 추가하면 상자 구성품에서 고를 수 있습니다.",
+    itemLabel: "아이템",
+    idField: "key",
+    create: () => ({ key: rid("reward"), name: "" }),
+    summary: (i) => String(i.name || "새 아이템"),
+    fields: [{ key: "name", label: "아이템 이름", type: "text", required: true, max: 40 }],
+  },
   systems: {
     kind: "list",
     title: "시스템",
@@ -209,7 +220,7 @@ export const SCHEMAS: Record<DatasetKey, DatasetSchema> = {
   boxContents: {
     kind: "object",
     title: "보상 상자 구성품",
-    description: "목록에 없는 아이템은 '아이템 도감'에 먼저 추가하면 선택할 수 있습니다.",
+    description: "목록에 없는 아이템은 '보상 아이템 이름'에 먼저 추가하면 선택할 수 있습니다.",
     fields: Object.values(boxes).map((b) => ({ key: b.id, label: b.name, type: "objects" as const, itemLabel: "구성품", fields: boxContentFields })),
   },
 };
@@ -263,7 +274,8 @@ function clean(field: Field, raw: unknown, data: SiteDataSet, path: string): unk
     case "selects": {
       if (!Array.isArray(raw)) return [];
       const opts = resolveOptions(field.options, data);
-      return raw.filter((x): x is string => typeof x === "string" && opts.some((o) => o.value === x));
+      // 같은 항목을 두 번 고른 경우 한 번만 남깁니다
+      return [...new Set(raw.filter((x): x is string => typeof x === "string" && opts.some((o) => o.value === x)))];
     }
     case "objects": {
       if (!Array.isArray(raw)) return [];

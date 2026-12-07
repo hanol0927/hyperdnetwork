@@ -233,9 +233,9 @@ function ObjectFields({ fields, value, onChange, data }: { fields: Field[]; valu
   );
 }
 
-function ListEditor({ dataset, value, onChange, data }: { dataset: DatasetKey; value: Obj[]; onChange: (v: Obj[]) => void; data: SiteDataSet }) {
+function ListEditor({ dataset, value, onChange, data, initialOpen = null }: { dataset: DatasetKey; value: Obj[]; onChange: (v: Obj[]) => void; data: SiteDataSet; initialOpen?: number | null }) {
   const schema = SCHEMAS[dataset];
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(initialOpen);
   if (schema.kind !== "list") return null;
   return (
     <div className="flex flex-col gap-2">
@@ -293,7 +293,24 @@ function ListEditor({ dataset, value, onChange, data }: { dataset: DatasetKey; v
  * 섹션 옆에 붙는 "편집" 버튼 — 편집 모드에서만 보입니다.
  * 누르면 해당 데이터 묶음 편집기가 열리고, 저장하면 사이트 전체에 바로 반영됩니다.
  */
-export function DataEditButton({ dataset, label = "편집", className }: { dataset: DatasetKey; label?: string; className?: string }) {
+export function DataEditButton({
+  dataset,
+  label = "편집",
+  className,
+  focusId,
+  only,
+  title,
+}: {
+  dataset: DatasetKey;
+  label?: string;
+  className?: string;
+  /** 목록 편집기에서 처음부터 펼쳐 둘 항목의 ID (예: 이 콘텐츠만 바로 수정) */
+  focusId?: string;
+  /** 묶음의 일부 칸만 보여줄 때 (예: 홈 묶음의 '주요 콘텐츠'만) — 저장은 묶음 전체로 */
+  only?: string[];
+  /** 편집 창 제목 (기본: 묶음 이름) */
+  title?: string;
+}) {
   const { editing, reload } = useAdmin();
   const { data, overridden } = useSiteData();
   const schema = SCHEMAS[dataset];
@@ -361,7 +378,7 @@ export function DataEditButton({ dataset, label = "편집", className }: { datas
               >
                 <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
                   <div className="min-w-0">
-                    <Dialog.Title className="text-[18px] text-fg">{schema.title} 편집</Dialog.Title>
+                    <Dialog.Title className="text-[18px] text-fg">{title ?? `${schema.title} 편집`}</Dialog.Title>
                     {schema.description && <p className="mt-0.5 text-[13px] text-fg-2">{schema.description}</p>}
                   </div>
                   <Dialog.Close className={smallBtn} aria-label="닫기">
@@ -370,7 +387,15 @@ export function DataEditButton({ dataset, label = "편집", className }: { datas
                 </div>
 
                 <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-                  {schema.kind === "list" && <ListEditor dataset={dataset} value={draft as Obj[]} onChange={setDraft} data={data} />}
+                  {schema.kind === "list" && (
+                    <ListEditor
+                      dataset={dataset}
+                      value={draft as Obj[]}
+                      onChange={setDraft}
+                      data={data}
+                      initialOpen={focusId && schema.idField ? Math.max(-1, (draft as Obj[]).findIndex((x) => x[schema.idField!] === focusId)) : null}
+                    />
+                  )}
                   {schema.kind === "strings" && <StringList value={draft as string[]} onChange={setDraft} itemLabel={schema.itemLabel} multiline />}
                   {schema.kind === "text" &&
                     (schema.multiline ? (
@@ -378,7 +403,7 @@ export function DataEditButton({ dataset, label = "편집", className }: { datas
                     ) : (
                       <input value={String(draft ?? "")} onChange={(e) => setDraft(e.target.value)} className={cn(inputCls, "h-10")} aria-label={schema.title} />
                     ))}
-                  {schema.kind === "object" && <ObjectFields fields={schema.fields} value={draft as Obj} onChange={setDraft} data={data} />}
+                  {schema.kind === "object" && <ObjectFields fields={only ? schema.fields.filter((f) => only.includes(f.key)) : schema.fields} value={draft as Obj} onChange={setDraft} data={data} />}
                 </div>
 
                 <div className="border-t border-line px-5 py-3">

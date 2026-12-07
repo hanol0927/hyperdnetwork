@@ -6,7 +6,7 @@ import type { SiteDataSet } from "@/lib/data/types";
 import { bannedAbilities, bannedMoves, bugItems, gymBasicRules, gymCommonRules, gymLevelExample, gymNotice, serverRules } from "./rules";
 import { commands } from "./commands";
 import { contents, featuredContentIds } from "./contents";
-import { catalogByKey, wikiItems } from "./items";
+import { catalogByKey, itemCatalog, wikiItems } from "./items";
 import { systemGroups } from "./systems";
 import { boxes, ownerApiTiers, playerApiTiers, type BoxId } from "./api-rewards";
 import { schedule, site } from "./site";
@@ -40,6 +40,7 @@ export const defaultData: SiteDataSet = {
   })),
   contents: contents.map((c) => ({ ...c, players: c.players ?? "" })),
   items: wikiItems.map((w) => ({ key: w.key, name: catalogByKey[w.key].name })),
+  catalog: itemCatalog.filter((i) => !wikiItems.some((w) => w.key === i.key)).map((i) => ({ key: i.key, name: i.name })),
   systems: systemGroups.flatMap((g) =>
     g.systems.map((s) => ({ id: s.id, group: g.id, name: s.name, description: s.description, icon: s.icon, command: s.command ?? "" })),
   ),

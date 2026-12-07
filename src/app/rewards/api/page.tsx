@@ -5,7 +5,7 @@ import { AssetImage, ItemImage } from "@/components/media";
 import { Callout } from "@/components/ui/primitives";
 import { boxes, ownerBoxes, playerBoxes, type BoxId, type BoxTone } from "@/data/api-rewards";
 import { getData } from "@/lib/store/server";
-import { itemName } from "@/lib/data/helpers";
+import { isWikiItem, itemName } from "@/lib/data/helpers";
 import { DataEditButton } from "@/components/admin/data-editor";
 import { EditOnly } from "@/components/admin/admin-context";
 import type { DApiTier, SiteDataSet } from "@/lib/data/types";
@@ -109,7 +109,14 @@ function BoxSection({ id, data }: { id: BoxId; data: SiteDataSet }) {
             );
             const cls = "flex h-full items-center gap-3 rounded-[10px] border border-line bg-surface p-2.5";
             return (
-              <li key={`${c.key}-${i}`}>
+              <li key={`${c.key}-${i}`} className="relative">
+                <DataEditButton
+                  dataset={isWikiItem(data, c.key) ? "items" : "catalog"}
+                  focusId={c.key}
+                  label="이름"
+                  title={`${name} 이름 수정`}
+                  className="absolute -top-2 -right-1 z-10 h-6 px-1.5 text-[11px] shadow-[var(--shadow-pop)]"
+                />
                 {wikiKeys.has(c.key) ? (
                   <Link href={`/items/${c.key}`} className={cn(cls, "transition-colors hover:border-[color-mix(in_oklab,var(--primary)_40%,var(--border))] hover:bg-bg-subtle")}>
                     {inner}
@@ -135,6 +142,7 @@ export default async function ApiRewardsPage() {
           <DataEditButton dataset="playerApiTiers" label="플레이어 API 편집" />
           <DataEditButton dataset="ownerApiTiers" label="서버장 API 편집" />
           <DataEditButton dataset="boxContents" label="상자 구성품 편집" />
+          <DataEditButton dataset="catalog" label="아이템 이름 편집" />
         </div>
       </EditOnly>
       <Callout tone="info" className="mb-8">

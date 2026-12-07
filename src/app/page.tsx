@@ -36,7 +36,7 @@ export default async function HomePage() {
           <h2 id="schedule-title" className="text-[24px] tracking-[-0.01em] text-fg md:text-[28px]">
             서버 일정
           </h2>
-          <DataEditButton dataset="site" label="홈 · 일정 편집" />
+          <DataEditButton dataset="site" only={["heroLine1", "heroLine2", "openAt", "openLabel", "shutdownFrom", "shutdownTo"]} title="홈 문구 · 서버 일정 편집" label="홈 · 일정 편집" />
         </div>
         <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           {/* 브랜드 그라데이션 테두리 — 오픈 카운트다운 강조 영역 */}
@@ -106,9 +106,12 @@ export default async function HomePage() {
           <h2 id="featured-title" className="text-[24px] tracking-[-0.01em] text-fg md:text-[28px]">
             주요 콘텐츠
           </h2>
+          <span className="flex items-center gap-3">
+          <DataEditButton dataset="site" only={["featured"]} title="홈 주요 콘텐츠 편집" label="주요 콘텐츠 편집" />
           <Link href="/contents" className="text-[14px] text-primary underline-offset-4 hover:underline">
             {`전체 콘텐츠 ${contents.length}종 보기`}
           </Link>
+          </span>
         </div>
 
         <div className="mt-6 grid gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3">

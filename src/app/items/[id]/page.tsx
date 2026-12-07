@@ -9,6 +9,7 @@ import { wikiItems } from "@/data/items";
 import { boxesContaining, itemBaseText } from "@/lib/data/helpers";
 import { getData, getStore } from "@/lib/store/server";
 import { ItemInfoFields } from "./item-info";
+import { DataEditButton } from "@/components/admin/data-editor";
 
 export function generateStaticParams() {
   return wikiItems.map((w) => ({ id: w.key }));
@@ -45,7 +46,7 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
         </div>
       }
     >
-      <Section id="info" title="아이템 정보">
+      <Section id="info" title="아이템 정보" actions={<DataEditButton dataset="items" focusId={it.key} label="이름 수정" title={`${it.name} 이름 수정`} />}>
         <ItemInfoFields
           id={id}
           fields={[
