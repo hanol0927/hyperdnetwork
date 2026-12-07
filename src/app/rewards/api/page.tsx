@@ -5,7 +5,7 @@ import { AssetImage, ItemImage } from "@/components/media";
 import { Callout } from "@/components/ui/primitives";
 import { boxes, ownerBoxes, playerBoxes, type BoxId, type BoxTone } from "@/data/api-rewards";
 import { getData } from "@/lib/store/server";
-import { isWikiItem, itemName } from "@/lib/data/helpers";
+import { boxName, isWikiItem, itemName } from "@/lib/data/helpers";
 import { DataEditButton } from "@/components/admin/data-editor";
 import { EditOnly } from "@/components/admin/admin-context";
 import type { DApiTier, SiteDataSet } from "@/lib/data/types";
@@ -42,7 +42,7 @@ const tone: Record<BoxTone, { panel: string; label: string; dot: string }> = {
 };
 
 
-function TierTable({ tiers, caption }: { tiers: DApiTier[]; caption: string }) {
+function TierTable({ tiers, caption, data }: { tiers: DApiTier[]; caption: string; data: SiteDataSet }) {
   return (
     <div className="overflow-hidden rounded-[12px] border border-line">
       <table className="w-full border-collapse text-left">
@@ -62,7 +62,7 @@ function TierTable({ tiers, caption }: { tiers: DApiTier[]; caption: string }) {
                 <td className="px-5 py-3.5">
                   <a href={`#box-${b.id}`} className="inline-flex items-center gap-2 text-fg hover:text-primary">
                     <span className={cn("size-2 rounded-full", tone[b.tone].dot)} aria-hidden />
-                    {b.name}
+                    {boxName(data, b.id)}
                     {t.count !== null && <span className="text-fg-2 tabular">{t.count}개</span>}
                   </a>
                 </td>
@@ -87,7 +87,10 @@ function BoxSection({ id, data }: { id: BoxId; data: SiteDataSet }) {
           <AssetImage id={`box.${b.id}`} sizes="176px" rounded="rounded-[12px]" compact />
         </div>
         <div className="min-w-0">
-          <h3 id={`box-${b.id}-title`} className="text-[20px] text-fg">{b.name}</h3>
+          <h3 id={`box-${b.id}-title`} className="flex flex-wrap items-center gap-2 text-[20px] text-fg">
+            {boxName(data, b.id)}
+            <DataEditButton dataset="boxNames" only={[b.id]} label="이름" title={`${boxName(data, b.id)} 이름 수정`} className="h-7 px-2 text-[12px]" />
+          </h3>
           <p className="mt-0.5 text-[14px] text-fg-2">
             {contents.length ? `구성품 ${contents.length}종` : "구성품 정보 추가 예정"}
           </p>
@@ -143,6 +146,7 @@ export default async function ApiRewardsPage() {
           <DataEditButton dataset="ownerApiTiers" label="서버장 API 편집" />
           <DataEditButton dataset="boxContents" label="상자 구성품 편집" />
           <DataEditButton dataset="catalog" label="아이템 이름 편집" />
+          <DataEditButton dataset="boxNames" label="상자 이름 편집" />
         </div>
       </EditOnly>
       <Callout tone="info" className="mb-8">
@@ -152,7 +156,7 @@ export default async function ApiRewardsPage() {
         player={
           <>
             <h2 id="player" data-toc className="sr-only">플레이어 API 보상</h2>
-            <TierTable tiers={data.playerApiTiers} caption="플레이어 API 보상" />
+            <TierTable tiers={data.playerApiTiers} caption="플레이어 API 보상" data={data} />
             {playerBoxes.map((id) => (
               <BoxSection key={id} id={id} data={data} />
             ))}
@@ -161,7 +165,7 @@ export default async function ApiRewardsPage() {
         owner={
           <>
             <h2 id="owner" data-toc className="sr-only">서버장 API 보상</h2>
-            <TierTable tiers={data.ownerApiTiers} caption="서버장 API 보상" />
+            <TierTable tiers={data.ownerApiTiers} caption="서버장 API 보상" data={data} />
             {ownerBoxes.map((id) => (
               <BoxSection key={id} id={id} data={data} />
             ))}

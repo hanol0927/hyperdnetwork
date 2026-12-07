@@ -49,4 +49,5 @@ export const defaultData: SiteDataSet = {
   boxContents: Object.fromEntries(
     Object.values(boxes).map((b) => [b.id, (b.contents ?? []).map((c) => ({ key: c.key, qty: c.qty ?? null }))]),
   ) as Record<BoxId, { key: string; qty: number | null }[]>,
+  boxNames: Object.fromEntries(Object.values(boxes).map((b) => [b.id, b.name])) as Record<BoxId, string>,
 };

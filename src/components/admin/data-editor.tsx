@@ -246,7 +246,7 @@ function ListEditor({ dataset, value, onChange, data, initialOpen = null }: { da
             <div className="flex items-center gap-1 pr-1.5">
               <button type="button" onClick={() => setOpen(isOpen ? null : i)} aria-expanded={isOpen} className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5 text-left">
                 <span className="w-5 shrink-0 text-right text-[12px] text-fg-3 tabular">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate text-[14px] text-fg">{schema.summary(item)}</span>
+                <span className="min-w-0 flex-1 truncate text-[14px] text-fg">{schema.summary(item, data)}</span>
                 <ChevronDown className={cn("size-4 shrink-0 text-fg-3 transition-transform duration-200", isOpen && "rotate-180")} aria-hidden />
               </button>
               <RowControls
@@ -258,7 +258,7 @@ function ListEditor({ dataset, value, onChange, data, initialOpen = null }: { da
                   if (isOpen) setOpen(i + d);
                 }}
                 onRemove={() => {
-                  if (!confirm(`'${schema.summary(item)}' ${schema.itemLabel}을(를) 삭제할까요? 저장해야 반영됩니다.`)) return;
+                  if (!confirm(`'${schema.summary(item, data)}' ${schema.itemLabel}을(를) 삭제할까요? 저장해야 반영됩니다.`)) return;
                   onChange(value.filter((_, j) => j !== i));
                   setOpen(null);
                 }}

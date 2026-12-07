@@ -2,7 +2,7 @@ import { flatNav } from "@/data/navigation";
 import { boxes, type BoxId } from "@/data/api-rewards";
 import { systemGroups } from "@/data/systems";
 import type { SiteDataSet } from "@/lib/data/types";
-import { itemName } from "@/lib/data/helpers";
+import { boxName, itemName } from "@/lib/data/helpers";
 
 export type SearchKind = "페이지" | "규칙" | "명령어" | "아이템" | "금지 기술" | "금지 특성" | "콘텐츠" | "시스템" | "보상";
 
@@ -59,7 +59,7 @@ export function buildSearchIndex(data: SiteDataSet): SearchEntry[] {
 
   for (const id of Object.keys(boxes) as BoxId[]) {
     const names = (data.boxContents[id] ?? []).map((c) => itemName(data, c.key)).join(" ");
-    push({ id: `box-${id}`, kind: "보상", title: boxes[id].name, detail: "API 보상 상자", href: `/rewards/api#box-${id}`, extra: names });
+    push({ id: `box-${id}`, kind: "보상", title: boxName(data, id), detail: "API 보상 상자", href: `/rewards/api#box-${id}`, extra: names });
   }
   return entries;
 }

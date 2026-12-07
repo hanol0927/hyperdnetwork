@@ -32,7 +32,7 @@ export type DatasetSchema =
       create: () => Record<string, unknown>;
       /** 자동으로 만드는 고유 ID 필드 */
       idField?: string;
-      summary: (item: Record<string, unknown>) => string;
+      summary: (item: Record<string, unknown>, data: SiteDataSet) => string;
       max?: number;
     }
   | { kind: "strings"; title: string; description?: string; itemLabel: string; max?: number }
@@ -48,7 +48,7 @@ const catalogOptions = (data: SiteDataSet): Option[] => {
   data.items.forEach((i) => map.set(i.key, i.name));
   return [...map].map(([value, label]) => ({ value, label }));
 };
-const boxOptions: Option[] = Object.values(boxes).map((b) => ({ value: b.id, label: b.name }));
+const boxOptions = (data: SiteDataSet): Option[] => Object.values(boxes).map((b) => ({ value: b.id, label: data.boxNames?.[b.id] || b.name }));
 const tierFields: Field[] = [
   { key: "api", label: "API 수량", type: "number", min: 0, max: 10_000_000 },
   { key: "box", label: "보상 상자", type: "select", options: boxOptions, required: true },
@@ -206,7 +206,7 @@ export const SCHEMAS: Record<DatasetKey, DatasetSchema> = {
     title: "플레이어 API 보상",
     itemLabel: "보상 구간",
     create: () => ({ api: 0, box: "origin", count: 1 }),
-    summary: (t) => `${Number(t.api).toLocaleString("ko-KR")}개 → ${boxes[t.box as BoxId]?.name ?? ""}${t.count != null ? ` ${t.count}개` : ""}`,
+    summary: (t, d) => `${Number(t.api).toLocaleString("ko-KR")}개 → ${d.boxNames?.[t.box as BoxId] || boxes[t.box as BoxId]?.name || ""}${t.count != null ? ` ${t.count}개` : ""}`,
     fields: tierFields,
   },
   ownerApiTiers: {
@@ -214,7 +214,7 @@ export const SCHEMAS: Record<DatasetKey, DatasetSchema> = {
     title: "서버장 API 보상",
     itemLabel: "보상 구간",
     create: () => ({ api: 0, box: "premium-hyper", count: null }),
-    summary: (t) => `${Number(t.api).toLocaleString("ko-KR")}개 → ${boxes[t.box as BoxId]?.name ?? ""}${t.count != null ? ` ${t.count}개` : ""}`,
+    summary: (t, d) => `${Number(t.api).toLocaleString("ko-KR")}개 → ${d.boxNames?.[t.box as BoxId] || boxes[t.box as BoxId]?.name || ""}${t.count != null ? ` ${t.count}개` : ""}`,
     fields: tierFields,
   },
   boxContents: {
@@ -222,6 +222,12 @@ export const SCHEMAS: Record<DatasetKey, DatasetSchema> = {
     title: "보상 상자 구성품",
     description: "목록에 없는 아이템은 '보상 아이템 이름'에 먼저 추가하면 선택할 수 있습니다.",
     fields: Object.values(boxes).map((b) => ({ key: b.id, label: b.name, type: "objects" as const, itemLabel: "구성품", fields: boxContentFields })),
+  },
+  boxNames: {
+    kind: "object",
+    title: "보상 상자 이름",
+    description: "API 보상 표, 상자 제목, 아이템 상세의 '관련 정보', 통합 검색에 함께 반영됩니다.",
+    fields: Object.values(boxes).map((b) => ({ key: b.id, label: `${b.name} (원래 이름)`, type: "text" as const, required: true, max: 40 })),
   },
 };
 

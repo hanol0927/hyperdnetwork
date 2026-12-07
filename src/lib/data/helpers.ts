@@ -15,9 +15,14 @@ export function itemBaseText(key: string) {
   return { description: w?.description ?? null, usage: w?.usage ?? null, acquisition: w?.acquisition ?? null };
 }
 
+/** 보상 상자 이름 (관리자가 바꾼 이름 우선) */
+export function boxName(data: SiteDataSet, id: BoxId) {
+  return data.boxNames?.[id] || boxes[id]?.name || id;
+}
+
 /** 보상 상자 구성품에서 해당 아이템이 들어 있는 상자 */
 export function boxesContaining(data: SiteDataSet, key: string) {
   return (Object.keys(data.boxContents) as BoxId[])
     .filter((id) => boxes[id] && data.boxContents[id].some((c) => c.key === key))
-    .map((id) => ({ id, name: boxes[id].name, qty: data.boxContents[id].filter((c) => c.key === key).map((c) => c.qty) }));
+    .map((id) => ({ id, name: boxName(data, id), qty: data.boxContents[id].filter((c) => c.key === key).map((c) => c.qty) }));
 }

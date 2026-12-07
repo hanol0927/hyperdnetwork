@@ -116,6 +116,7 @@ export function mergeData(s: SiteStore): SiteDataSet {
   const data = { ...defaultData, ...s.data } as SiteDataSet;
   // 상자 구성품은 상자별로 병합 (새 상자가 생겨도 기본값 유지)
   data.boxContents = { ...defaultData.boxContents, ...(s.data.boxContents ?? {}) };
+  data.boxNames = { ...defaultData.boxNames, ...(s.data.boxNames ?? {}) };
   // 이전 방식(콘텐츠 설명 개별 덮어쓰기) 반영 — 콘텐츠 묶음을 한 번 저장하면 그 안에 포함됩니다.
   if (!s.data.contents)
     data.contents = data.contents.map((c) => (s.contents[c.id]?.description ? { ...c, description: s.contents[c.id].description! } : c));

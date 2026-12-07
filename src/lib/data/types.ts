@@ -62,6 +62,8 @@ export type SiteDataSet = {
   playerApiTiers: DApiTier[];
   ownerApiTiers: DApiTier[];
   boxContents: Record<BoxId, DBoxContent[]>;
+  /** 보상 상자 이름 (오리진 박스, 고급 하이퍼 상자 등) */
+  boxNames: Record<BoxId, string>;
 };
 
 export type DatasetKey = keyof SiteDataSet;
