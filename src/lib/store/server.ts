@@ -88,8 +88,10 @@ export const getStore = unstable_cache(
       return emptyStore();
     }
   },
-  ["hyperd-site-store-v1"],
-  { tags: [TAG] },
+  // 키를 바꾸면 이전 배포의 캐시를 버리고 새로 읽습니다.
+  // revalidate: 저장 시 즉시 무효화되지만, 혹시 어긋난 캐시가 남아도 5분 안에 스스로 바로잡힙니다.
+  ["hyperd-site-store-v2"],
+  { tags: [TAG], revalidate: 300 },
 );
 
 export async function getPublicSiteData(): Promise<PublicSiteData> {
