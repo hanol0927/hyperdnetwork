@@ -6,9 +6,9 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, m } from "motion/react";
 import { ChevronLeft, ChevronRight, ImageIcon, ImageOff, Maximize2, X } from "lucide-react";
 import type { ResolvedAsset } from "@/data/assets";
-import { useAsset } from "@/components/site-data";
+import { useAsset, useAssetHidden } from "@/components/site-data";
 import { useAdmin } from "@/components/admin/admin-context";
-import { ImageDropOverlay } from "@/components/admin/image-drop";
+import { HiddenAssetSlot, ImageDropOverlay } from "@/components/admin/image-drop";
 import { cn } from "@/lib/cn";
 
 const IS_DEV = process.env.NODE_ENV === "development";
@@ -97,10 +97,13 @@ export function AssetImage({
   name,
 }: AssetImageProps) {
   const asset = useAsset(id, name);
+  const isHidden = useAssetHidden();
   const { editing } = useAdmin();
   const [broken, setBroken] = useState(false);
   const [open, setOpen] = useState(false);
   if (!asset) return null;
+  // 관리자가 숨긴 자리: 방문자에게는 아무것도, 편집 모드에서는 '다시 표시' 줄만 보여줍니다.
+  if (isHidden(asset.id)) return editing ? <HiddenAssetSlot asset={asset} compact={compact} /> : null;
   // 선택 이미지는 실제 서비스에서 미등록 시 영역을 만들지 않습니다. (관리자 편집 모드에서는 등록할 수 있게 표시)
   if (!asset.exists && asset.optional && !IS_DEV && !editing) return null;
 

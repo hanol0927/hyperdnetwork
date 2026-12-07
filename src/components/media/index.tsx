@@ -4,6 +4,8 @@
  * 용도별 이미지 컴포넌트 — 모두 AssetImage를 기반으로 하며 중앙 설정(src/data/assets.ts)의 id를 받습니다.
  */
 import { AssetImage, type AssetImageProps } from "./asset-image";
+import { useAssetHidden } from "@/components/site-data";
+import { useAdmin } from "@/components/admin/admin-context";
 
 export { AssetImage, ImagePlaceholder, Lightbox as ImageLightbox } from "./asset-image";
 export { ScreenshotGallery, ComparisonImage } from "./gallery";
@@ -20,6 +22,9 @@ export function ContentThumbnail(props: AssetImageProps) {
 
 /** 아이템 이미지 — 1:1, contain, 픽셀 아트 보간 없음 */
 export function ItemImage({ size = 48, ...props }: AssetImageProps & { size?: number }) {
+  const isHidden = useAssetHidden();
+  const { editing } = useAdmin();
+  if (isHidden(props.id)) return editing ? <AssetImage {...props} compact /> : null;
   return (
     <div style={{ width: size, height: size }} className="shrink-0">
       <AssetImage sizes={`${size * 2}px`} compact={size < 96} rounded="rounded-[8px]" {...props} fill />

@@ -55,6 +55,7 @@ function normalize(raw: unknown): SiteStore {
     items: r.items && typeof r.items === "object" ? r.items : base.items,
     patchNotes: Array.isArray(r.patchNotes) ? r.patchNotes : base.patchNotes,
     data: r.data && typeof r.data === "object" ? r.data : base.data,
+    hiddenAssets: Array.isArray(r.hiddenAssets) ? r.hiddenAssets.filter((x) => typeof x === "string") : base.hiddenAssets,
   };
 }
 
@@ -122,7 +123,7 @@ export async function getData(): Promise<SiteDataSet> {
 
 export async function getPublicSiteData(): Promise<PublicSiteData> {
   const s = await getStore();
-  return { images: s.images, contents: s.contents, items: s.items, data: mergeData(s), overridden: Object.keys(s.data) };
+  return { images: s.images, contents: s.contents, items: s.items, hiddenAssets: s.hiddenAssets, data: mergeData(s), overridden: Object.keys(s.data) };
 }
 
 /** 같은 서버 인스턴스 안에서 저장이 겹치지 않도록 순서대로 처리 */

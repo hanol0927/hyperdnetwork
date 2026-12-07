@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImagePlus, Loader2, RotateCcw, Upload } from "lucide-react";
+import { Eye, EyeOff, ImagePlus, Loader2, RotateCcw, Upload } from "lucide-react";
 import type { ResolvedAsset } from "@/data/assets";
 import { LIMITS, IMAGE_TYPES } from "@/lib/store/types";
 import { useAdmin } from "./admin-context";
@@ -29,6 +29,54 @@ async function prepare(file: File, pixel: boolean): Promise<{ file: File; width:
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.9));
   if (!blob || blob.size > LIMITS.imageBytes) throw new Error("이미지를 4MB 이하로 줄이지 못했습니다. 더 작은 파일을 사용해 주세요.");
   return { file: new File([blob], file.name.replace(/\.\w+$/, "") + ".webp", { type: "image/webp" }), width: w, height: h };
+}
+
+async function setHidden(assetId: string, hidden: boolean) {
+  const res = await fetch("/api/admin/image/visibility", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ assetId, hidden }),
+  });
+  const json = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(json.error ?? "저장하지 못했습니다.");
+}
+
+/**
+ * 숨긴 사진 자리 — 편집 모드에서만 얇은 줄로 보이고, 눌러서 다시 표시할 수 있습니다.
+ * (방문자 화면에서는 자리 자체가 없습니다)
+ */
+export function HiddenAssetSlot({ asset, compact }: { asset: ResolvedAsset; compact?: boolean }) {
+  const { reload } = useAdmin();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="flex min-h-9 w-full flex-wrap items-center gap-2 rounded-[8px] border border-dashed border-line px-2.5 py-1.5 text-[12px] text-fg-3">
+      <EyeOff className="size-3.5 shrink-0" aria-hidden />
+      {!compact && <span className="min-w-0 flex-1 truncate">숨긴 사진 자리 · {asset.purpose}</span>}
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError(null);
+          try {
+            await setHidden(asset.id, false);
+            reload();
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "실패했습니다.");
+          } finally {
+            setBusy(false);
+          }
+        }}
+        className="inline-flex shrink-0 items-center gap-1 rounded-[6px] bg-primary-tint px-2 py-1 text-primary disabled:opacity-60"
+        aria-label={`${asset.purpose} 사진 자리 다시 표시`}
+      >
+        {busy ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Eye className="size-3" aria-hidden />}
+        {!compact && "다시 표시"}
+      </button>
+      {error && <span className="w-full text-danger">{error}</span>}
+    </div>
+  );
 }
 
 /**
@@ -64,6 +112,20 @@ export function ImageDropOverlay({ asset, compact }: { asset: ResolvedAsset; com
       reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "업로드에 실패했습니다.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function hide() {
+    if (!confirm(`'${asset.purpose}' 사진 자리를 숨길까요? 방문자 화면에서 이 자리가 사라집니다. (편집 모드에서 다시 표시할 수 있습니다)`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await setHidden(asset.id, true);
+      reload();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "실패했습니다.");
     } finally {
       setBusy(false);
     }
@@ -139,6 +201,18 @@ export function ImageDropOverlay({ asset, compact }: { asset: ResolvedAsset; com
         >
           <RotateCcw className="size-3" aria-hidden />
           {!compact && "되돌리기"}
+        </button>
+      )}
+      {!busy && (
+        <button
+          type="button"
+          onClick={hide}
+          className="inline-flex items-center gap-1 rounded-[6px] bg-surface px-2 py-1 text-[11px] text-fg-2 shadow-[var(--shadow-pop)] hover:text-fg"
+          aria-label={`${asset.purpose} 사진 자리 숨기기`}
+          title="이 사진 자리 숨기기"
+        >
+          <EyeOff className="size-3" aria-hidden />
+          {!compact && "자리 숨기기"}
         </button>
       )}
       {error && <p className="mx-2 rounded-[6px] bg-surface px-2 py-1 text-[11px] text-danger shadow-[var(--shadow-pop)]">{error}</p>}

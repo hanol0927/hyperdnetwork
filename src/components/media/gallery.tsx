@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useAssetResolver } from "@/components/site-data";
+import { useAssetHidden, useAssetResolver } from "@/components/site-data";
 import { useAdmin } from "@/components/admin/admin-context";
 import { AssetImage, Lightbox } from "./asset-image";
 import { cn } from "@/lib/cn";
@@ -28,11 +28,14 @@ export function ScreenshotGallery({
 }) {
   const [index, setIndex] = useState<number | null>(null);
   const resolve = useAssetResolver();
+  const isHidden = useAssetHidden();
   const { editing } = useAdmin();
-  const resolved = ids.map((id) => resolve(id, name)).filter((a): a is NonNullable<typeof a> => Boolean(a));
+  const resolved = ids
+    .filter((id) => editing || !isHidden(id))
+    .map((id) => resolve(id, name)).filter((a): a is NonNullable<typeof a> => Boolean(a));
   const visible = resolved.filter((a) => a.exists || !a.optional || IS_DEV || editing);
   if (!visible.length) return null;
-  const existing = visible.filter((a) => a.exists);
+  const existing = visible.filter((a) => a.exists && !isHidden(a.id));
 
   return (
     <div className={className}>
@@ -47,7 +50,7 @@ export function ScreenshotGallery({
               sizes="(max-width: 640px) 100vw, 400px"
               onOpen={a.exists ? () => setIndex(existing.findIndex((e) => e.id === a.id)) : undefined}
             />
-            {a.exists && <figcaption className="mt-2 text-[13px] text-fg-3">{a.purpose}</figcaption>}
+            {a.exists && !isHidden(a.id) && <figcaption className="mt-2 text-[13px] text-fg-3">{a.purpose}</figcaption>}
           </figure>
         ))}
       </div>

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, Circle } from "lucide-react";
 import { buildAssetDefs } from "@/data/assets";
-import { useAssetResolver, useData } from "@/components/site-data";
+import { useAssetHidden, useAssetResolver, useData } from "@/components/site-data";
 import { AssetImage } from "@/components/media";
 import { Badge } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -13,6 +13,7 @@ type Filter = "all" | "missing" | "done";
 export function AssetInventory() {
   const resolve = useAssetResolver();
   const data = useData();
+  const isHidden = useAssetHidden();
   const resolved = useMemo(() => buildAssetDefs(data).map((a) => ({ ...resolve(a.id, a.name)!, name: a.name })), [resolve, data]);
   const pages = useMemo(() => Array.from(new Set(resolved.map((a) => a.page))), [resolved]);
   const [filter, setFilter] = useState<Filter>("missing");
@@ -126,6 +127,7 @@ export function AssetInventory() {
                       </Badge>
                     )}
                     {a.optional && <span className="text-[12px] text-fg-3">선택</span>}
+                    {isHidden(a.id) && <span className="text-[12px] text-warning">숨김</span>}
                   </div>
                 </td>
               </tr>

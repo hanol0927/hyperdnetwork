@@ -36,12 +36,14 @@ export type SiteStore = {
   patchNotes: PatchNote[];
   /** 관리자가 편집기에서 저장한 데이터 묶음 (묶음 단위로 원본을 덮어씀) */
   data: Partial<SiteDataSet>;
+  /** 관리자가 숨긴 사진 자리 ID — 방문자 화면에서 자리 자체가 사라집니다 */
+  hiddenAssets: string[];
 };
 
-export const emptyStore = (): SiteStore => ({ version: 1, images: {}, contents: {}, items: {}, patchNotes: [], data: {} });
+export const emptyStore = (): SiteStore => ({ version: 1, images: {}, contents: {}, items: {}, patchNotes: [], data: {}, hiddenAssets: [] });
 
 /** 클라이언트로 내려보내는 공개 데이터 (패치노트 본문 제외) */
-export type PublicSiteData = Pick<SiteStore, "images" | "contents" | "items"> & {
+export type PublicSiteData = Pick<SiteStore, "images" | "contents" | "items" | "hiddenAssets"> & {
   /** 덮어쓰기가 반영된 최종 데이터 */
   data: SiteDataSet;
   /** 관리자가 덮어쓴 묶음 이름 (편집기에서 '원본으로 되돌리기' 표시용) */
