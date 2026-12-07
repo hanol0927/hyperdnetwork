@@ -6,7 +6,7 @@ import { m } from "motion/react";
 import { animate, createDrawable, stagger } from "animejs";
 import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
-import { useAsset } from "@/components/site-data";
+import { useAsset, useData } from "@/components/site-data";
 import { site } from "@/data/site";
 import { HeroImage } from "@/components/media";
 
@@ -61,6 +61,8 @@ function OrbitLines() {
 
 export function Hero() {
   const heroImage = useAsset("home.hero");
+  const { site: siteData } = useData();
+  const heroLines = [siteData.heroLine1, siteData.heroLine2].filter(Boolean);
   const hasImage = Boolean(heroImage?.exists);
 
   return (
@@ -102,8 +104,8 @@ export function Hero() {
             transition={{ duration: 0.7, ease, delay: 0.14 }}
             className="mt-5 max-w-[460px] text-[17px] leading-[1.75] text-fg-2"
           >
-            {site.heroLines.map((l) => (
-              <p key={l}>{l}</p>
+            {heroLines.map((l, i) => (
+              <p key={i}>{l}</p>
             ))}
           </m.div>
           <m.div

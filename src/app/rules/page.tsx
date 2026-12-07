@@ -3,7 +3,8 @@ import { AlertTriangle, CircleCheck, Layers } from "lucide-react";
 import { DocPage } from "@/components/layout/doc-page";
 import { ScreenshotGallery } from "@/components/media";
 import { Section } from "@/components/ui/primitives";
-import { serverRules } from "@/data/rules";
+import { getData } from "@/lib/store/server";
+import { DataEditButton } from "@/components/admin/data-editor";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
@@ -17,10 +18,11 @@ const kindMeta = {
   limit: { icon: Layers, label: "제한", cls: "text-warning bg-[color-mix(in_oklab,var(--warning)_6%,transparent)]" },
 } as const;
 
-export default function RulesPage() {
+export default async function RulesPage() {
+  const { serverRules } = await getData();
   return (
     <DocPage href="/rules" title="서버 규칙" description="하이퍼드 네트워크에서 모든 플레이어가 지켜야 할 기본 규칙입니다.">
-      <Section id="rules" title="기본 규칙" description={`총 ${serverRules.length}개 항목`}>
+      <Section id="rules" title="기본 규칙" description={`총 ${serverRules.length}개 항목`} actions={<DataEditButton dataset="serverRules" />}>
         <ol className="divide-y divide-line border-y border-line">
           {serverRules.map((r, i) => {
             const meta = kindMeta[r.kind];

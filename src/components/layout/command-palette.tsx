@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, m } from "motion/react";
 import { CornerDownLeft, FileText, Search, SearchX } from "lucide-react";
-import { search, searchIndex, type SearchEntry } from "@/lib/search-index";
+import { buildSearchIndex, search, type SearchEntry } from "@/lib/search-index";
+import { useData } from "@/components/site-data";
 import { flatNav } from "@/data/navigation";
 import { Kbd } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -34,7 +35,6 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-const quickLinks: SearchEntry[] = searchIndex.filter((e) => e.kind === "페이지" && e.href !== "/");
 
 function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const router = useRouter();
@@ -42,7 +42,10 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const results = useMemo(() => (query.trim() ? search(query) : quickLinks), [query]);
+  const data = useData();
+  const searchIndex = useMemo(() => buildSearchIndex(data), [data]);
+  const quickLinks = useMemo(() => searchIndex.filter((e) => e.kind === "페이지" && e.href !== "/"), [searchIndex]);
+  const results = useMemo(() => (query.trim() ? search(searchIndex, query) : quickLinks), [query, searchIndex, quickLinks]);
 
 
   useEffect(() => {

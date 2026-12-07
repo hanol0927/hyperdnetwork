@@ -5,6 +5,8 @@
  * 덮어쓴 값을 지우면 원본 값으로 돌아갑니다.
  */
 
+import type { SiteDataSet } from "@/lib/data/types";
+
 export type ImageOverride = {
   url: string;
   width: number;
@@ -32,12 +34,19 @@ export type SiteStore = {
   contents: Record<string, Partial<Record<ContentTextField, string>>>;
   items: Record<string, Partial<Record<ItemTextField, string>>>;
   patchNotes: PatchNote[];
+  /** 관리자가 편집기에서 저장한 데이터 묶음 (묶음 단위로 원본을 덮어씀) */
+  data: Partial<SiteDataSet>;
 };
 
-export const emptyStore = (): SiteStore => ({ version: 1, images: {}, contents: {}, items: {}, patchNotes: [] });
+export const emptyStore = (): SiteStore => ({ version: 1, images: {}, contents: {}, items: {}, patchNotes: [], data: {} });
 
 /** 클라이언트로 내려보내는 공개 데이터 (패치노트 본문 제외) */
-export type PublicSiteData = Pick<SiteStore, "images" | "contents" | "items">;
+export type PublicSiteData = Pick<SiteStore, "images" | "contents" | "items"> & {
+  /** 덮어쓰기가 반영된 최종 데이터 */
+  data: SiteDataSet;
+  /** 관리자가 덮어쓴 묶음 이름 (편집기에서 '원본으로 되돌리기' 표시용) */
+  overridden: string[];
+};
 
 export const LIMITS = {
   text: 5000,

@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 import { flatNav } from "@/data/navigation";
-import { wikiItems } from "@/data/items";
-import { contents } from "@/data/contents";
+import { getData } from "@/lib/store/server";
 import { site } from "@/data/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { items: wikiItems, contents } = await getData();
   const paths = [
     ...flatNav.map((n) => n.href),
     ...wikiItems.map((w) => `/items/${w.key}`),

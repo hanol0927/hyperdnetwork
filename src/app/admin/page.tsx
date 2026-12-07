@@ -8,6 +8,9 @@ import { discordConfigured } from "@/lib/discord";
 import { getStore, storageMode } from "@/lib/store/server";
 import { AssetInventory } from "@/app/dev/assets/inventory";
 import { LoginForm } from "./login-form";
+import { DataEditButton } from "@/components/admin/data-editor";
+import { SCHEMAS } from "@/lib/data/schemas";
+import type { DatasetKey } from "@/lib/data/types";
 
 export const metadata: Metadata = { title: "관리자", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -71,6 +74,20 @@ export default async function AdminPage() {
             · <Link href="/patch-notes#write" className="text-primary underline underline-offset-4">패치노트</Link>를 새로 쓰면 디스코드 채널에 트레이너 역할 멘션 알림이 갑니다. ({store.patchNotes.length}개 작성됨)
           </li>
           <li>· 지금까지 수정한 텍스트 {textEdits}건, 등록한 이미지 {Object.keys(store.images).length}장</li>
+        </ul>
+      </Section>
+
+      <Section id="data" title="데이터 편집" description="각 페이지의 편집 버튼과 같은 편집기입니다. 저장하면 사이트 전체에 바로 반영됩니다.">
+        <ul className="divide-y divide-line border-y border-line">
+          {(Object.keys(SCHEMAS) as DatasetKey[]).map((k) => (
+            <li key={k} className="flex items-center justify-between gap-3 py-3">
+              <span className="min-w-0">
+                <span className="text-fg">{SCHEMAS[k].title}</span>
+                {k in store.data && <span className="ml-2 rounded-[5px] bg-primary-tint px-1.5 py-0.5 text-[11px] text-primary">수정됨</span>}
+              </span>
+              <DataEditButton dataset={k} />
+            </li>
+          ))}
         </ul>
       </Section>
 

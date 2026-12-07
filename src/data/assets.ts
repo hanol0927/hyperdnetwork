@@ -12,6 +12,7 @@ import { itemCatalog, itemDetailSlots, wikiItems } from "./items";
 import { allSystems } from "./systems";
 import { boxes } from "./api-rewards";
 import manifest from "./generated/asset-manifest.json";
+import type { SiteDataSet } from "@/lib/data/types";
 
 export type AssetRatio = "21/9" | "16/9" | "1/1" | "3/4" | "auto";
 export type AssetFit = "cover" | "contain";
@@ -82,8 +83,7 @@ add({ id: "gym.banned-balloon", src: "/images/items/balloon.png", alt: "풍선",
 
 /* 명령어 */
 for (const c of commands) {
-  if (!c.image) continue;
-  add({ id: c.image, src: `/images/commands/${c.id}.webp`, alt: `${c.command} 실행 화면`, purpose: `${c.command} 실행 결과`, page: "명령어", spec: "gui", optional: true });
+  add({ id: `commands.${c.id}`, src: `/images/commands/${c.id}.webp`, alt: `${c.command} 실행 화면`, purpose: `${c.command} 실행 결과`, page: "명령어", spec: "gui", optional: true });
 }
 
 /* 아이템 — 공통 에셋 (도감·보상 상자에서 재사용) */
@@ -135,11 +135,97 @@ export function assetFile(src: string) {
   return files[src];
 }
 
+/**
+ * 관리자가 새로 추가한 콘텐츠·아이템·명령어·시스템·버그 아이템의 이미지 자리.
+ * 고정 목록에 없는 ID라도 정해진 형식이면 규격을 자동으로 만들어 줍니다.
+ */
+const SLUG = "[a-z0-9][a-z0-9-]{0,47}";
+const PATTERNS: { re: RegExp; make: (m: RegExpMatchArray, name: string) => Omit<AssetDef, "id"> }[] = [
+  {
+    re: new RegExp(`^content\\.(${SLUG})$`),
+    make: (m, n) => ({ ...SPEC.thumb, src: `/images/contents/${m[1]}/thumbnail.webp`, alt: `${n} 대표 이미지`, purpose: `${n} 대표 썸네일`, page: "콘텐츠 · 홈" }),
+  },
+  {
+    re: new RegExp(`^content\\.(${SLUG})\\.banner$`),
+    make: (m, n) => ({ ...SPEC.banner, src: `/images/contents/${m[1]}/banner.webp`, alt: `${n} 배너`, purpose: `${n} 상세 배너`, page: "콘텐츠 상세", optional: true }),
+  },
+  {
+    re: new RegExp(`^content\\.(${SLUG})\\.(howto|play|reward)$`),
+    make: (m, n) => {
+      const label = contentDetailSlots.find((x) => x.suffix === m[2])!.label;
+      return { ...SPEC.shot, src: `/images/contents/${m[1]}/${m[2]}.webp`, alt: `${n} — ${label}`, purpose: `${n} · ${label}`, page: "콘텐츠 상세", optional: true };
+    },
+  },
+  {
+    re: new RegExp(`^item\\.(${SLUG})$`),
+    make: (m, n) => ({ ...SPEC.item, src: `/images/items/${m[1]}.png`, alt: n, purpose: `${n} 아이템 이미지`, page: "아이템 · API 보상" }),
+  },
+  {
+    re: new RegExp(`^item\\.(${SLUG})\\.(tooltip|before|after|howto)$`),
+    make: (m, n) => {
+      const label = itemDetailSlots.find((x) => x.suffix === m[2])!.label;
+      return { ...SPEC.gui, src: `/images/items/${m[1]}/${m[2]}.webp`, alt: `${n} — ${label}`, purpose: `${n} · ${label}`, page: "아이템 상세", optional: true };
+    },
+  },
+  {
+    re: new RegExp(`^commands\\.(${SLUG})$`),
+    make: (m, n) => ({ ...SPEC.gui, src: `/images/commands/${m[1]}.webp`, alt: `${n} 실행 화면`, purpose: `${n} 실행 결과`, page: "명령어", optional: true }),
+  },
+  {
+    re: new RegExp(`^systems\\.(${SLUG})$`),
+    make: (m, n) => ({ ...SPEC.gui, src: `/images/systems/${m[1]}.webp`, alt: `${n} 화면`, purpose: `${n} 화면`, page: "시스템", optional: true }),
+  },
+  {
+    re: new RegExp(`^bug\\.(${SLUG})$`),
+    make: (m, n) => ({ ...SPEC.item, src: `/images/items/bug-${m[1]}.png`, alt: n, purpose: `금지 아이템 텍스처 (${n})`, page: "체육관 규칙" }),
+  },
+];
+
+/** 고정 목록 또는 형식에 맞는 ID의 규격. name은 플레이스홀더·대체 텍스트에 쓰일 이름 */
+export function resolveAssetDef(id: string, name?: string): AssetDef | undefined {
+  if (assetById[id]) return assetById[id];
+  for (const p of PATTERNS) {
+    const m = id.match(p.re);
+    if (m) return { id, ...p.make(m, name ?? m[1]) };
+  }
+  return undefined;
+}
+
+/** 버그 아이템 이미지 ID (기존 풍선은 원래 ID 유지) */
+export const bugItemAssetId = (id: string) => (id === "balloon" ? "gym.banned-balloon" : `bug.${id}`);
+
+/** 현재 데이터(관리자가 추가한 항목 포함)의 전체 이미지 자리 목록 — 이미지 관리 화면용 */
+export function buildAssetDefs(data: SiteDataSet): (AssetDef & { name?: string })[] {
+  const out: (AssetDef & { name?: string })[] = [...list];
+  const seen = new Set(out.map((a) => a.id));
+  const push = (id: string, name: string) => {
+    if (seen.has(id)) return;
+    const def = resolveAssetDef(id, name);
+    if (def) {
+      out.push({ ...def, name });
+      seen.add(id);
+    }
+  };
+  for (const c of data.contents) {
+    push(`content.${c.id}`, c.name);
+    push(`content.${c.id}.banner`, c.name);
+    for (const s of contentDetailSlots) push(`content.${c.id}.${s.suffix}`, c.name);
+  }
+  for (const i of data.items) {
+    push(`item.${i.key}`, i.name);
+    for (const s of itemDetailSlots) push(`item.${i.key}.${s.suffix}`, i.name);
+  }
+  for (const c of data.commands) push(`commands.${c.id}`, c.syntax);
+  for (const s of data.systems) push(`systems.${s.id}`, s.name);
+  for (const b of data.bugItems) push(bugItemAssetId(b.id), b.name);
+  return out;
+}
+
 /** 관리자가 올린 이미지(덮어쓰기)를 반영해 에셋을 해석합니다. */
 export type ImageOverrides = Record<string, { url: string; width: number; height: number }>;
 
-export function getAsset(id: string, overrides?: ImageOverrides) {
-  const def = assetById[id];
+export function getAsset(id: string, overrides?: ImageOverrides, name?: string) {
+  const def = resolveAssetDef(id, name);
   if (!def) return undefined;
   const o = overrides?.[id];
   if (o) return { ...def, src: o.url, exists: true, uploaded: true, width: o.width, height: o.height };

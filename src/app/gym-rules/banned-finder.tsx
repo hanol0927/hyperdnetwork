@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { Ban, Search, X } from "lucide-react";
-import { bannedAbilities, bannedMoves, bugItems } from "@/data/rules";
+import { useData } from "@/components/site-data";
+import { bugItemAssetId } from "@/data/assets";
+import { DataEditButton } from "@/components/admin/data-editor";
 import { Section } from "@/components/ui/primitives";
 import { ItemImage } from "@/components/media";
 import { cn } from "@/lib/cn";
@@ -21,6 +23,7 @@ function Mark({ text, q }: { text: string; q: string }) {
 }
 
 export function BannedFinder() {
+  const { bannedMoves, bannedAbilities, bugItems } = useData();
   const [q, setQ] = useState("");
   const query = q.trim();
 
@@ -32,7 +35,7 @@ export function BannedFinder() {
           return { ...g, hit: g.moves.filter((m) => m.includes(query)) };
         })
         .filter((g) => g.hit.length),
-    [query],
+    [query, bannedMoves],
   );
   const abilities = bannedAbilities.filter((a) => !query || a.includes(query));
   const items = bugItems.filter((b) => !query || b.name.includes(query));
@@ -63,7 +66,7 @@ export function BannedFinder() {
         )}
       </div>
 
-      <Section id="banned-moves" title="금지 기술" description="'등'이 붙은 분류는 나열된 기술과 같은 계열의 기술도 모두 금지됩니다.">
+      <Section id="banned-moves" title="금지 기술" description="'등'이 붙은 분류는 나열된 기술과 같은 계열의 기술도 모두 금지됩니다." actions={<DataEditButton dataset="bannedMoves" />}>
         <div className="overflow-hidden rounded-[12px] border border-line">
           <table className="w-full border-collapse text-left">
             <thead className="bg-bg-subtle text-[13px] text-fg-2">
@@ -74,7 +77,7 @@ export function BannedFinder() {
             </thead>
             <tbody>
               {moves.map((g) => (
-                <tr key={g.category} className="border-t border-line align-top">
+                <tr key={`${g.category}-${g.moves.join()}`} className="border-t border-line align-top">
                   <th scope="row" className="px-5 py-4 text-[15px] text-fg-2">
                     <Mark text={g.category} q={query} />
                   </th>
@@ -102,7 +105,7 @@ export function BannedFinder() {
         </div>
       </Section>
 
-      <Section id="banned-abilities" title="금지 특성">
+      <Section id="banned-abilities" title="금지 특성" actions={<DataEditButton dataset="bannedAbilities" />}>
         {abilities.length ? (
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {abilities.map((a) => (
@@ -117,12 +120,12 @@ export function BannedFinder() {
         )}
       </Section>
 
-      <Section id="bug-items" title="버그 아이템" description="버그로 인해 체육관에서 사용할 수 없는 아이템입니다.">
+      <Section id="bug-items" title="버그 아이템" description="버그로 인해 체육관에서 사용할 수 없는 아이템입니다." actions={<DataEditButton dataset="bugItems" />}>
         {items.length ? (
           <ul className="flex flex-wrap gap-3">
             {items.map((b) => (
-              <li key={b.name} className={cn("flex items-center gap-3 rounded-[12px] border border-line py-2.5 pr-5 pl-2.5")}>
-                <ItemImage id={b.asset} size={44} />
+              <li key={b.id} className={cn("flex items-center gap-3 rounded-[12px] border border-line py-2.5 pr-5 pl-2.5")}>
+                <ItemImage id={bugItemAssetId(b.id)} name={b.name} size={44} />
                 <span className="text-fg">
                   <Mark text={b.name} q={query} />
                 </span>

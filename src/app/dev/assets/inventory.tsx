@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, Circle } from "lucide-react";
-import { assets } from "@/data/assets";
-import { useAssetResolver } from "@/components/site-data";
+import { buildAssetDefs } from "@/data/assets";
+import { useAssetResolver, useData } from "@/components/site-data";
 import { AssetImage } from "@/components/media";
 import { Badge } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -12,7 +12,8 @@ type Filter = "all" | "missing" | "done";
 
 export function AssetInventory() {
   const resolve = useAssetResolver();
-  const resolved = useMemo(() => assets.map((a) => resolve(a.id)!), [resolve]);
+  const data = useData();
+  const resolved = useMemo(() => buildAssetDefs(data).map((a) => ({ ...resolve(a.id, a.name)!, name: a.name })), [resolve, data]);
   const pages = useMemo(() => Array.from(new Set(resolved.map((a) => a.page))), [resolved]);
   const [filter, setFilter] = useState<Filter>("missing");
   const [page, setPage] = useState<string>("all");
@@ -99,7 +100,7 @@ export function AssetInventory() {
               <tr key={a.id} className="border-t border-line align-middle">
                 <td className="px-4 py-3">
                   <div className="w-20">
-                    <AssetImage id={a.id} compact sizes="160px" rounded="rounded-[8px]" />
+                    <AssetImage id={a.id} name={a.name} compact sizes="160px" rounded="rounded-[8px]" />
                   </div>
                 </td>
                 <td className="px-4 py-3">

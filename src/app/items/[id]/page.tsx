@@ -5,31 +5,33 @@ import { ArrowUpRight } from "lucide-react";
 import { DocPage } from "@/components/layout/doc-page";
 import { AssetImage, ComparisonImage, ScreenshotGallery } from "@/components/media";
 import { Section } from "@/components/ui/primitives";
-import { catalogByKey, wikiItems } from "@/data/items";
-import { allSystems } from "@/data/systems";
-import { boxesContaining } from "@/lib/item-sources";
-import { getStore } from "@/lib/store/server";
+import { wikiItems } from "@/data/items";
+import { boxesContaining, itemBaseText } from "@/lib/data/helpers";
+import { getData, getStore } from "@/lib/store/server";
 import { ItemInfoFields } from "./item-info";
 
 export function generateStaticParams() {
   return wikiItems.map((w) => ({ id: w.key }));
 }
-export const dynamicParams = false;
+// 관리자가 새로 추가한 아이템도 첫 방문 때 페이지가 만들어집니다.
+export const dynamicParams = true;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const it = catalogByKey[id];
+  const it = (await getData()).items.find((i) => i.key === id);
   return it ? { title: `${it.name} · 아이템`, description: `${it.name} 아이템 정보` } : {};
 }
 
 export default async function ItemDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const w = wikiItems.find((x) => x.key === id);
-  if (!w) notFound();
-  const it = catalogByKey[id];
-  const sources = boxesContaining(id);
+  const data = await getData();
+  const it = data.items.find((x) => x.key === id);
+  if (!it) notFound();
+  const w = itemBaseText(id);
+  const sources = boxesContaining(data, id);
   const edit = (await getStore()).items[id] ?? {};
-  const system = w.relatedSystem ? allSystems.find((s) => s.id === w.relatedSystem) : undefined;
+  const related = wikiItems.find((x) => x.key === id)?.relatedSystem;
+  const system = related ? data.systems.find((s) => s.id === related) : undefined;
 
   return (
     <DocPage
@@ -39,7 +41,7 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
       extraCrumbs={[{ label: it.name }]}
       headerAside={
         <div className="w-[112px] sm:w-[136px]">
-          <AssetImage id={`item.${id}`} sizes="272px" rounded="rounded-[14px]" />
+          <AssetImage id={`item.${id}`} name={it.name} sizes="272px" rounded="rounded-[14px]" />
         </div>
       }
     >
@@ -82,7 +84,7 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
         </Section>
       )}
 
-      <ScreenshotGallery ids={[`item.${id}.tooltip`, `item.${id}.howto`]} className="pt-12" title="참고 이미지" />
+      <ScreenshotGallery name={it.name} ids={[`item.${id}.tooltip`, `item.${id}.howto`]} className="pt-12" title="참고 이미지" />
       <div className="pt-6">
         <ComparisonImage beforeId={`item.${id}.before`} afterId={`item.${id}.after`} />
       </div>

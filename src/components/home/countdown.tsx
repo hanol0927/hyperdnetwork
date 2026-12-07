@@ -2,15 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { animate } from "animejs";
-import { schedule } from "@/data/site";
 import { useNowSeconds } from "@/lib/use-client-value";
 
 type Left = { d: number; h: number; m: number; s: number } | null;
 
-const TARGET = Math.floor(new Date(schedule.openAt).getTime() / 1000);
-
-function compute(now: number): Left {
-  const t = TARGET - now;
+function compute(now: number, target: number): Left {
+  const t = target - now;
   if (t <= 0) return null;
   return { d: Math.floor(t / 86400), h: Math.floor((t % 86400) / 3600), m: Math.floor((t % 3600) / 60), s: t % 60 };
 }
@@ -54,11 +51,12 @@ function Unit({ value, label, pad = 2 }: { value: number | null; label: string; 
   );
 }
 
-export function Countdown() {
+export function Countdown({ openAt }: { openAt: string }) {
+  const target = Math.floor(new Date(openAt).getTime() / 1000);
   // 서버·hydration 중에는 null → 자리만 표시하고, 이후 1초 단위 공용 타이머를 구독합니다.
   // 구독이 끝나면(언마운트) 타이머도 자동 해제됩니다.
   const now = useNowSeconds();
-  const left: Left | undefined = now === null ? undefined : compute(now);
+  const left: Left | undefined = now === null || !Number.isFinite(target) ? undefined : compute(now, target);
 
   if (left === null)
     return (

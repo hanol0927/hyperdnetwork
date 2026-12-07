@@ -6,18 +6,20 @@ import { DocPage } from "@/components/layout/doc-page";
 import { AssetImage, ScreenshotGallery } from "@/components/media";
 import { Badge, Section } from "@/components/ui/primitives";
 import { contentCategories, contentDetailSlots, contents } from "@/data/contents";
+import { DataEditButton } from "@/components/admin/data-editor";
 import { getAsset } from "@/data/assets";
-import { getStore } from "@/lib/store/server";
+import { getData, getStore } from "@/lib/store/server";
 import { EditableText } from "@/components/admin/editable-text";
 
 export function generateStaticParams() {
   return contents.map((c) => ({ id: c.id }));
 }
-export const dynamicParams = false;
+// 관리자가 새로 추가한 콘텐츠도 첫 방문 때 페이지가 만들어집니다.
+export const dynamicParams = true;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const c = contents.find((x) => x.id === id);
+  const c = (await getData()).contents.find((x) => x.id === id);
   return c ? { title: `${c.name} · 콘텐츠`, description: c.description } : {};
 }
 
@@ -34,26 +36,27 @@ const related: Record<string, { href: string; label: string }[]> = {
 
 export default async function ContentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const c = contents.find((x) => x.id === id);
+  const data = await getData();
+  const c = data.contents.find((x) => x.id === id);
   if (!c) notFound();
   const cat = contentCategories.find((x) => x.id === c.category)!;
   const store = await getStore();
-  const banner = getAsset(`content.${id}.banner`, store.images);
+  const banner = getAsset(`content.${id}.banner`, store.images, c.name);
   const links = related[id] ?? [];
   const edit = store.contents[id] ?? {};
-  const description = edit.description ?? c.description;
+  const description = c.description;
 
   return (
     <DocPage href="/contents" title={c.name} description={description} extraCrumbs={[{ label: c.name }]}>
       <div className="mb-10">
         {banner?.exists ? (
-          <AssetImage id={`content.${id}.banner`} priority zoomable sizes="(max-width: 768px) 100vw, 800px" />
+          <AssetImage id={`content.${id}.banner`} name={c.name} priority zoomable sizes="(max-width: 768px) 100vw, 800px" />
         ) : (
-          <AssetImage id={`content.${id}`} priority sizes="(max-width: 768px) 100vw, 800px" />
+          <AssetImage id={`content.${id}`} name={c.name} priority sizes="(max-width: 768px) 100vw, 800px" />
         )}
       </div>
 
-      <Section id="overview" title="개요">
+      <Section id="overview" title="개요" actions={<DataEditButton dataset="contents" label="콘텐츠 편집" />}>
         <dl className="divide-y divide-line border-y border-line">
           <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-6">
             <dt className="text-[14px] text-fg-3">분류</dt>
@@ -69,7 +72,7 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
               ))}
             </dd>
           </div>
-          {c.players && (
+          {c.players.trim() && (
             <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-6">
               <dt className="text-[14px] text-fg-3">참여 인원</dt>
               <dd className="text-fg">{c.players}</dd>
@@ -78,7 +81,7 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
           <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-6">
             <dt className="text-[14px] text-fg-3">설명</dt>
             <dd className="text-fg">
-              <EditableText kind="content" id={id} field="description" label="설명" value={description} original={c.description} />
+              {description}
             </dd>
           </div>
         </dl>
@@ -103,7 +106,7 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
         </Section>
       )}
 
-      <ScreenshotGallery ids={contentDetailSlots.map((s) => `content.${id}.${s.suffix}`)} className="pt-12" title="스크린샷" />
+      <ScreenshotGallery name={c.name} ids={contentDetailSlots.map((s) => `content.${id}.${s.suffix}`)} className="pt-12" title="스크린샷" />
     </DocPage>
   );
 }

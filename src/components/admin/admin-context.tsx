@@ -88,3 +88,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
+
+/** 편집 모드일 때만 children을 보여줍니다 (빈 여백이 방문자 화면에 남지 않도록). */
+export function EditOnly({ children }: { children: React.ReactNode }) {
+  const { editing } = useAdmin();
+  return editing ? <>{children}</> : null;
+}

@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/admin-auth";
-import { assetById } from "@/data/assets";
+import { resolveAssetDef } from "@/data/assets";
 import { saveImageFile, StorageUnavailableError, updateStore } from "@/lib/store/server";
 import { IMAGE_TYPES, LIMITS } from "@/lib/store/types";
 
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const width = Math.round(Number(form?.get("width")));
   const height = Math.round(Number(form?.get("height")));
 
-  if (!assetById[assetId]) return Response.json({ error: "알 수 없는 이미지 자리입니다." }, { status: 400 });
+  if (!resolveAssetDef(assetId)) return Response.json({ error: "알 수 없는 이미지 자리입니다." }, { status: 400 });
   if (!(file instanceof File)) return Response.json({ error: "이미지 파일이 없습니다." }, { status: 400 });
   if (!(IMAGE_TYPES as readonly string[]).includes(file.type))
     return Response.json({ error: "PNG, JPG, WebP, GIF, AVIF 이미지만 올릴 수 있습니다." }, { status: 415 });
@@ -44,7 +44,7 @@ export async function DELETE(req: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
   const assetId = new URL(req.url).searchParams.get("assetId") ?? "";
-  if (!assetById[assetId]) return Response.json({ error: "알 수 없는 이미지 자리입니다." }, { status: 400 });
+  if (!resolveAssetDef(assetId)) return Response.json({ error: "알 수 없는 이미지 자리입니다." }, { status: 400 });
   try {
     await updateStore((s) => {
       delete s.images[assetId];

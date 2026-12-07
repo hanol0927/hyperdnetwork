@@ -3,7 +3,8 @@
 import { Fragment, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { ChevronDown, Search, SearchX } from "lucide-react";
-import { commands, type Command } from "@/data/commands";
+import type { DCommand as Command } from "@/lib/data/types";
+import { useData } from "@/components/site-data";
 import { useAssetResolver } from "@/components/site-data";
 import { useAdmin } from "@/components/admin/admin-context";
 import { CopyButton } from "@/components/ui/button";
@@ -44,12 +45,13 @@ function copyLabel(c: Command) {
 
 export function CommandTable() {
   const [q, setQ] = useState("");
+  const { commands } = useData();
   const [open, setOpen] = useState<string | null>(null);
   const resolve = useAssetResolver();
   const { editing } = useAdmin();
   const query = q.trim().replace(/^\//, "");
   const rows = commands.filter(
-    (c) => !query || c.command.includes(query) || c.syntax.includes(query) || c.description.includes(query) || c.examples?.some((e) => e.includes(query)),
+    (c) => !query || (c.command ?? "").includes(query) || c.syntax.includes(query) || c.description.includes(query) || c.examples?.some((e) => e.includes(query)),
   );
 
   return (
@@ -79,7 +81,8 @@ export function CommandTable() {
             </thead>
             <tbody className="max-sm:block">
               {rows.map((c, idx) => {
-                const img = c.image ? resolve(c.image) : undefined;
+                const imageId = `commands.${c.id}`;
+                const img = resolve(imageId);
                 const hasShot = Boolean(img && (img.exists || IS_DEV || editing));
                 const isOpen = open === c.id;
                 return (
@@ -148,7 +151,7 @@ export function CommandTable() {
                                 className="overflow-hidden"
                               >
                                 <div className="px-5 pb-5">
-                                  <AssetImage id={c.image!} zoomable sizes="(max-width: 768px) 100vw, 900px" />
+                                  <AssetImage id={imageId} name={c.syntax} zoomable sizes="(max-width: 768px) 100vw, 900px" />
                                 </div>
                               </m.div>
                             )}

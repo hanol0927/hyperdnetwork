@@ -1,7 +1,5 @@
 import { requireAdmin } from "@/lib/admin-auth";
-import { contents } from "@/data/contents";
-import { wikiItems } from "@/data/items";
-import { StorageUnavailableError, updateStore } from "@/lib/store/server";
+import { getData, StorageUnavailableError, updateStore } from "@/lib/store/server";
 import { LIMITS } from "@/lib/store/types";
 
 const FIELDS = {
@@ -21,7 +19,8 @@ export async function PATCH(req: Request) {
   if (!kind) return Response.json({ error: "잘못된 요청입니다." }, { status: 400 });
   const id = String(b?.id ?? "");
   const field = String(b?.field ?? "");
-  const exists = kind === "content" ? contents.some((c) => c.id === id) : wikiItems.some((w) => w.key === id);
+  const data = await getData();
+  const exists = kind === "content" ? data.contents.some((c) => c.id === id) : data.items.some((w) => w.key === id);
   if (!exists || !(FIELDS[kind] as readonly string[]).includes(field))
     return Response.json({ error: "수정할 수 없는 항목입니다." }, { status: 400 });
   if (typeof b?.value !== "string") return Response.json({ error: "내용이 없습니다." }, { status: 400 });

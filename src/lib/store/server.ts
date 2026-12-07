@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { del, get, list, put } from "@vercel/blob";
 import { emptyStore, type PublicSiteData, type SiteStore } from "./types";
+import { defaultData } from "@/data/defaults";
+import type { SiteDataSet } from "@/lib/data/types";
 
 /**
  * 관리자 데이터 저장소
@@ -52,6 +54,7 @@ function normalize(raw: unknown): SiteStore {
     contents: r.contents && typeof r.contents === "object" ? r.contents : base.contents,
     items: r.items && typeof r.items === "object" ? r.items : base.items,
     patchNotes: Array.isArray(r.patchNotes) ? r.patchNotes : base.patchNotes,
+    data: r.data && typeof r.data === "object" ? r.data : base.data,
   };
 }
 
@@ -102,9 +105,24 @@ export const getStore = unstable_cache(
   { tags: [TAG] },
 );
 
+/** 원본 기본값 + 관리자가 저장한 묶음 = 사이트에 보이는 최종 데이터 */
+export function mergeData(s: SiteStore): SiteDataSet {
+  const data = { ...defaultData, ...s.data } as SiteDataSet;
+  // 상자 구성품은 상자별로 병합 (새 상자가 생겨도 기본값 유지)
+  data.boxContents = { ...defaultData.boxContents, ...(s.data.boxContents ?? {}) };
+  // 이전 방식(콘텐츠 설명 개별 덮어쓰기) 반영 — 콘텐츠 묶음을 한 번 저장하면 그 안에 포함됩니다.
+  if (!s.data.contents)
+    data.contents = data.contents.map((c) => (s.contents[c.id]?.description ? { ...c, description: s.contents[c.id].description! } : c));
+  return data;
+}
+
+export async function getData(): Promise<SiteDataSet> {
+  return mergeData(await getStore());
+}
+
 export async function getPublicSiteData(): Promise<PublicSiteData> {
   const s = await getStore();
-  return { images: s.images, contents: s.contents, items: s.items };
+  return { images: s.images, contents: s.contents, items: s.items, data: mergeData(s), overridden: Object.keys(s.data) };
 }
 
 /** 같은 서버 인스턴스 안에서 저장이 겹치지 않도록 순서대로 처리 */

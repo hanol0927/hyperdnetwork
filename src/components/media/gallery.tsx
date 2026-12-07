@@ -17,8 +17,11 @@ export function ScreenshotGallery({
   className,
   columns = 2,
   title,
+  name,
 }: {
   ids: string[];
+  /** 관리자가 추가한 항목의 이름 */
+  name?: string;
   className?: string;
   columns?: 1 | 2 | 3;
   title?: string;
@@ -26,7 +29,7 @@ export function ScreenshotGallery({
   const [index, setIndex] = useState<number | null>(null);
   const resolve = useAssetResolver();
   const { editing } = useAdmin();
-  const resolved = ids.map((id) => resolve(id)).filter((a): a is NonNullable<typeof a> => Boolean(a));
+  const resolved = ids.map((id) => resolve(id, name)).filter((a): a is NonNullable<typeof a> => Boolean(a));
   const visible = resolved.filter((a) => a.exists || !a.optional || IS_DEV || editing);
   if (!visible.length) return null;
   const existing = visible.filter((a) => a.exists);
@@ -39,6 +42,7 @@ export function ScreenshotGallery({
           <figure key={a.id} className="min-w-0">
             <AssetImage
               id={a.id}
+              name={name}
               zoomable
               sizes="(max-width: 640px) 100vw, 400px"
               onOpen={a.exists ? () => setIndex(existing.findIndex((e) => e.id === a.id)) : undefined}

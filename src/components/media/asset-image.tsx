@@ -78,6 +78,8 @@ export type AssetImageProps = {
   caption?: string;
   rounded?: string;
   onOpen?: () => void;
+  /** 관리자가 추가한 항목의 이름 (플레이스홀더·대체 텍스트용) */
+  name?: string;
 };
 
 export function AssetImage({
@@ -92,8 +94,9 @@ export function AssetImage({
   caption,
   rounded = "rounded-[12px]",
   onOpen,
+  name,
 }: AssetImageProps) {
-  const asset = useAsset(id);
+  const asset = useAsset(id, name);
   const { editing } = useAdmin();
   const [broken, setBroken] = useState(false);
   const [open, setOpen] = useState(false);

@@ -3,8 +3,12 @@ import Link from "next/link";
 import { DocPage } from "@/components/layout/doc-page";
 import { AssetImage, ItemImage } from "@/components/media";
 import { Callout } from "@/components/ui/primitives";
-import { boxes, ownerApiTiers, ownerBoxes, playerApiTiers, playerBoxes, type ApiTier, type BoxId, type BoxTone } from "@/data/api-rewards";
-import { catalogByKey, wikiItems } from "@/data/items";
+import { boxes, ownerBoxes, playerBoxes, type BoxId, type BoxTone } from "@/data/api-rewards";
+import { getData } from "@/lib/store/server";
+import { itemName } from "@/lib/data/helpers";
+import { DataEditButton } from "@/components/admin/data-editor";
+import { EditOnly } from "@/components/admin/admin-context";
+import type { DApiTier, SiteDataSet } from "@/lib/data/types";
 import { ApiTabs } from "./api-tabs";
 import { cn } from "@/lib/cn";
 
@@ -37,9 +41,8 @@ const tone: Record<BoxTone, { panel: string; label: string; dot: string }> = {
   },
 };
 
-const wikiKeys = new Set(wikiItems.map((w) => w.key));
 
-function TierTable({ tiers, caption }: { tiers: ApiTier[]; caption: string }) {
+function TierTable({ tiers, caption }: { tiers: DApiTier[]; caption: string }) {
   return (
     <div className="overflow-hidden rounded-[12px] border border-line">
       <table className="w-full border-collapse text-left">
@@ -54,7 +57,7 @@ function TierTable({ tiers, caption }: { tiers: ApiTier[]; caption: string }) {
           {tiers.map((t) => {
             const b = boxes[t.box];
             return (
-              <tr key={`${t.api}-${t.box}`} className="border-t border-line">
+              <tr key={`${t.api}-${t.box}-${t.count}`} className="border-t border-line">
                 <th scope="row" className="px-5 py-3.5 text-fg tabular">{t.api.toLocaleString("ko-KR")}개</th>
                 <td className="px-5 py-3.5">
                   <a href={`#box-${b.id}`} className="inline-flex items-center gap-2 text-fg hover:text-primary">
@@ -72,8 +75,10 @@ function TierTable({ tiers, caption }: { tiers: ApiTier[]; caption: string }) {
   );
 }
 
-function BoxSection({ id }: { id: BoxId }) {
+function BoxSection({ id, data }: { id: BoxId; data: SiteDataSet }) {
   const b = boxes[id];
+  const contents = data.boxContents[id] ?? [];
+  const wikiKeys = new Set(data.items.map((w) => w.key));
   const t = tone[b.tone];
   return (
     <section id={`box-${b.id}`} aria-labelledby={`box-${b.id}-title`} className="scroll-mt-28 pt-10">
@@ -84,21 +89,21 @@ function BoxSection({ id }: { id: BoxId }) {
         <div className="min-w-0">
           <h3 id={`box-${b.id}-title`} className="text-[20px] text-fg">{b.name}</h3>
           <p className="mt-0.5 text-[14px] text-fg-2">
-            {b.contents ? `구성품 ${b.contents.length}종` : "구성품 정보 추가 예정"}
+            {contents.length ? `구성품 ${contents.length}종` : "구성품 정보 추가 예정"}
           </p>
         </div>
       </div>
 
-      {b.contents && (
+      {contents.length > 0 && (
         <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-          {b.contents.map((c, i) => {
-            const it = catalogByKey[c.key];
+          {contents.map((c, i) => {
+            const name = itemName(data, c.key);
             const inner = (
               <>
-                <ItemImage id={`item.${c.key}`} size={44} />
+                <ItemImage id={`item.${c.key}`} name={name} size={44} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] leading-5 text-fg">{it.name}</span>
-                  {c.qty !== undefined && <span className="block text-[13px] leading-5 text-fg-3 tabular">× {c.qty.toLocaleString("ko-KR")}</span>}
+                  <span className="block text-[14px] leading-5 text-fg">{name}</span>
+                  {c.qty !== null && <span className="block text-[13px] leading-5 text-fg-3 tabular">× {c.qty.toLocaleString("ko-KR")}</span>}
                 </span>
               </>
             );
@@ -121,9 +126,17 @@ function BoxSection({ id }: { id: BoxId }) {
   );
 }
 
-export default function ApiRewardsPage() {
+export default async function ApiRewardsPage() {
+  const data = await getData();
   return (
     <DocPage href="/rewards/api" title="API 보상" description="API 수량에 따라 지급되는 보상과 상자 구성품입니다." wide hideToc>
+      <EditOnly>
+        <div className="mb-4 flex flex-wrap justify-end gap-2">
+          <DataEditButton dataset="playerApiTiers" label="플레이어 API 편집" />
+          <DataEditButton dataset="ownerApiTiers" label="서버장 API 편집" />
+          <DataEditButton dataset="boxContents" label="상자 구성품 편집" />
+        </div>
+      </EditOnly>
       <Callout tone="info" className="mb-8">
         상자 색상은 화면 구분용이며 실제 아이템 희귀도를 의미하지 않습니다. 획득 확률과 보장 보상 정보는 제공되지 않았습니다.
       </Callout>
@@ -131,18 +144,18 @@ export default function ApiRewardsPage() {
         player={
           <>
             <h2 id="player" data-toc className="sr-only">플레이어 API 보상</h2>
-            <TierTable tiers={playerApiTiers} caption="플레이어 API 보상" />
+            <TierTable tiers={data.playerApiTiers} caption="플레이어 API 보상" />
             {playerBoxes.map((id) => (
-              <BoxSection key={id} id={id} />
+              <BoxSection key={id} id={id} data={data} />
             ))}
           </>
         }
         owner={
           <>
             <h2 id="owner" data-toc className="sr-only">서버장 API 보상</h2>
-            <TierTable tiers={ownerApiTiers} caption="서버장 API 보상" />
+            <TierTable tiers={data.ownerApiTiers} caption="서버장 API 보상" />
             {ownerBoxes.map((id) => (
-              <BoxSection key={id} id={id} />
+              <BoxSection key={id} id={id} data={data} />
             ))}
           </>
         }
