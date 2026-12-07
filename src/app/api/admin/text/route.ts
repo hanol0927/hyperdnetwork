@@ -4,7 +4,7 @@ import { LIMITS } from "@/lib/store/types";
 
 const FIELDS = {
   content: ["description", "howto"],
-  item: ["description", "usage", "acquisition"],
+  item: ["description", "usage"],
 } as const;
 
 /**

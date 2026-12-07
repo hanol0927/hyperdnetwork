@@ -52,7 +52,6 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
           fields={[
             { field: "description", label: "상세 설명", value: edit.description ?? w.description, original: w.description },
             { field: "usage", label: "사용 방법", value: edit.usage ?? w.usage, original: w.usage },
-            { field: "acquisition", label: "획득 방법", value: edit.acquisition ?? w.acquisition, original: w.acquisition },
           ]}
         />
       </Section>

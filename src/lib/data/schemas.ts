@@ -169,7 +169,7 @@ export const SCHEMAS: Record<DatasetKey, DatasetSchema> = {
   items: {
     kind: "list",
     title: "아이템 도감",
-    description: "아이템별 설명·사용 방법·획득 방법은 각 아이템 상세 페이지에서 수정합니다.",
+    description: "아이템별 설명·사용 방법은 각 아이템 상세 페이지에서 수정합니다.",
     itemLabel: "아이템",
     idField: "key",
     create: () => ({ key: rid("item"), name: "" }),

@@ -69,7 +69,7 @@ export default async function AdminPage() {
       <Section id="how" title="사용 방법">
         <ul className="flex flex-col gap-2 text-fg-2">
           <li>· 화면 아래 관리자 막대에서 <strong className="text-fg">편집 모드</strong>를 켜면, 모든 페이지의 이미지 자리에 파일을 끌어다 놓아 등록·교체할 수 있습니다.</li>
-          <li>· 콘텐츠 상세의 <strong className="text-fg">개요·이용 방법</strong>, 아이템 상세의 <strong className="text-fg">설명·사용 방법·획득 방법</strong> 아래에 수정 버튼이 나타납니다.</li>
+          <li>· 콘텐츠 상세의 <strong className="text-fg">개요·이용 방법</strong>, 아이템 상세의 <strong className="text-fg">설명·사용 방법</strong> 아래에 수정 버튼이 나타납니다.</li>
           <li>
             · <Link href="/patch-notes#write" className="text-primary underline underline-offset-4">패치노트</Link>를 새로 쓰면 디스코드 채널에 트레이너 역할 멘션 알림이 갑니다. ({store.patchNotes.length}개 작성됨)
           </li>

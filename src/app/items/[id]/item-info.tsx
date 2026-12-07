@@ -3,13 +3,13 @@
 import { useAdmin } from "@/components/admin/admin-context";
 import { EditableText } from "@/components/admin/editable-text";
 
-type Field = { field: "description" | "usage" | "acquisition"; label: string; value: string | null; original: string | null };
+type Field = { field: "description" | "usage"; label: string; value: string | null; original: string | null };
 
-/** 아이템 정보 — 값이 하나도 없으면 한 줄 안내, 편집 모드에서는 항상 세 칸을 보여줍니다. */
+/** 아이템 정보 — 값이 하나도 없으면 한 줄 안내, 편집 모드에서는 항상 두 칸을 보여줍니다. */
 export function ItemInfoFields({ id, fields }: { id: string; fields: Field[] }) {
   const { editing } = useAdmin();
   if (!editing && !fields.some((f) => f.value))
-    return <p className="text-fg-3">상세 설명, 사용 방법, 획득 방법은 정보 추가 예정입니다.</p>;
+    return <p className="text-fg-3">상세 설명과 사용 방법은 정보 추가 예정입니다.</p>;
   return (
     <dl className="divide-y divide-line border-y border-line">
       {fields.map((f) => (
