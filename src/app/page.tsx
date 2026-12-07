@@ -7,6 +7,7 @@ import { Badge, Kbd } from "@/components/ui/primitives";
 import { contents, featuredContentIds } from "@/data/contents";
 import { schedule } from "@/data/site";
 import { cn } from "@/lib/cn";
+import { getStore } from "@/lib/store/server";
 
 const guides = [
   { href: "/rules", icon: ShieldCheck, title: "규칙", text: "서버에서 지켜야 할 기본적인 규칙을 확인합니다." },
@@ -20,8 +21,12 @@ const guides = [
   },
 ];
 
-export default function HomePage() {
-  const featured = featuredContentIds.map((id) => contents.find((c) => c.id === id)!);
+export default async function HomePage() {
+  const edits = (await getStore()).contents;
+  const featured = featuredContentIds.map((id) => {
+    const c = contents.find((x) => x.id === id)!;
+    return { ...c, description: edits[id]?.description ?? c.description };
+  });
   const [lead, ...rest] = featured;
 
   return (

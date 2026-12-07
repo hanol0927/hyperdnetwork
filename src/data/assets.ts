@@ -135,11 +135,16 @@ export function assetFile(src: string) {
   return files[src];
 }
 
-export function getAsset(id: string) {
+/** 관리자가 올린 이미지(덮어쓰기)를 반영해 에셋을 해석합니다. */
+export type ImageOverrides = Record<string, { url: string; width: number; height: number }>;
+
+export function getAsset(id: string, overrides?: ImageOverrides) {
   const def = assetById[id];
   if (!def) return undefined;
+  const o = overrides?.[id];
+  if (o) return { ...def, src: o.url, exists: true, uploaded: true, width: o.width, height: o.height };
   const file = files[def.src];
-  return { ...def, exists: Boolean(file), width: file?.w, height: file?.h };
+  return { ...def, exists: Boolean(file), uploaded: false, width: file?.w, height: file?.h };
 }
 
 export type ResolvedAsset = NonNullable<ReturnType<typeof getAsset>>;

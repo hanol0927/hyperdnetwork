@@ -4,7 +4,8 @@ import { Fragment, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { ChevronDown, Search, SearchX } from "lucide-react";
 import { commands, type Command } from "@/data/commands";
-import { getAsset } from "@/data/assets";
+import { useAssetResolver } from "@/components/site-data";
+import { useAdmin } from "@/components/admin/admin-context";
 import { CopyButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
 import { AssetImage } from "@/components/media";
@@ -44,6 +45,8 @@ function copyLabel(c: Command) {
 export function CommandTable() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const resolve = useAssetResolver();
+  const { editing } = useAdmin();
   const query = q.trim().replace(/^\//, "");
   const rows = commands.filter(
     (c) => !query || c.command.includes(query) || c.syntax.includes(query) || c.description.includes(query) || c.examples?.some((e) => e.includes(query)),
@@ -76,8 +79,8 @@ export function CommandTable() {
             </thead>
             <tbody className="max-sm:block">
               {rows.map((c, idx) => {
-                const img = c.image ? getAsset(c.image) : undefined;
-                const hasShot = Boolean(img && (img.exists || IS_DEV));
+                const img = c.image ? resolve(c.image) : undefined;
+                const hasShot = Boolean(img && (img.exists || IS_DEV || editing));
                 const isOpen = open === c.id;
                 return (
                   <Fragment key={c.id}>

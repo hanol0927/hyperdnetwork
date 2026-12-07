@@ -6,7 +6,7 @@ import { m } from "motion/react";
 import { animate, createDrawable, stagger } from "animejs";
 import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
-import { getAsset } from "@/data/assets";
+import { useAsset } from "@/components/site-data";
 import { site } from "@/data/site";
 import { HeroImage } from "@/components/media";
 
@@ -60,7 +60,7 @@ function OrbitLines() {
 }
 
 export function Hero() {
-  const heroImage = getAsset("home.hero");
+  const heroImage = useAsset("home.hero");
   const hasImage = Boolean(heroImage?.exists);
 
   return (

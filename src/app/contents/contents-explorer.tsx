@@ -8,6 +8,7 @@ import { contentCategories, contents, type ContentCategory } from "@/data/conten
 import { ContentThumbnail } from "@/components/media";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import { useSiteData } from "@/components/site-data";
 
 type Filter = "all" | ContentCategory;
 
@@ -15,15 +16,17 @@ export function ContentsExplorer() {
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const query = q.trim().toLowerCase();
+  const { contents: edits } = useSiteData();
+  const descOf = (c: (typeof contents)[number]) => edits[c.id]?.description ?? c.description;
 
   const list = useMemo(
     () =>
       contents.filter(
         (c) =>
           (filter === "all" || c.category === filter) &&
-          (!query || `${c.name} ${c.description} ${c.tags.join(" ")}`.toLowerCase().includes(query)),
+          (!query || `${c.name} ${edits[c.id]?.description ?? c.description} ${c.tags.join(" ")}`.toLowerCase().includes(query)),
       ),
-    [filter, query],
+    [filter, query, edits],
   );
 
   const tabs: { id: Filter; title: string; count: number }[] = [
@@ -92,7 +95,7 @@ export function ContentsExplorer() {
                           </div>
                         </div>
                         <h3 className="mt-3 text-[17px] text-fg transition-colors group-hover:text-primary">{c.name}</h3>
-                        <p className="mt-1 text-[14px] leading-relaxed text-fg-2">{c.description}</p>
+                        <p className="mt-1 text-[14px] leading-relaxed text-fg-2">{descOf(c)}</p>
                         <div className="mt-3 flex flex-wrap gap-1.5">
                           {c.players && (
                             <Badge tone="mint">

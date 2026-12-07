@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { getAsset } from "@/data/assets";
+import { useAssetResolver } from "@/components/site-data";
+import { useAdmin } from "@/components/admin/admin-context";
 import { AssetImage, Lightbox } from "./asset-image";
 import { cn } from "@/lib/cn";
 
@@ -23,8 +24,10 @@ export function ScreenshotGallery({
   title?: string;
 }) {
   const [index, setIndex] = useState<number | null>(null);
-  const resolved = ids.map((id) => getAsset(id)).filter((a): a is NonNullable<typeof a> => Boolean(a));
-  const visible = resolved.filter((a) => a.exists || !a.optional || IS_DEV);
+  const resolve = useAssetResolver();
+  const { editing } = useAdmin();
+  const resolved = ids.map((id) => resolve(id)).filter((a): a is NonNullable<typeof a> => Boolean(a));
+  const visible = resolved.filter((a) => a.exists || !a.optional || IS_DEV || editing);
   if (!visible.length) return null;
   const existing = visible.filter((a) => a.exists);
 
@@ -51,11 +54,13 @@ export function ScreenshotGallery({
 
 /** 사용 전/후 비교 — 두 이미지가 모두 등록된 경우 슬라이더로 비교합니다. */
 export function ComparisonImage({ beforeId, afterId, labels = ["사용 전", "사용 후"] }: { beforeId: string; afterId: string; labels?: [string, string] }) {
-  const before = getAsset(beforeId);
-  const after = getAsset(afterId);
+  const resolve = useAssetResolver();
+  const { editing } = useAdmin();
+  const before = resolve(beforeId);
+  const after = resolve(afterId);
   const [pos, setPos] = useState(50);
   if (!before || !after) return null;
-  if (!before.exists || !after.exists) return <ScreenshotGallery ids={[beforeId, afterId]} />;
+  if (!before.exists || !after.exists || editing) return <ScreenshotGallery ids={[beforeId, afterId]} />;
 
   return (
     <div className="relative aspect-video overflow-hidden rounded-[12px] border border-line bg-bg-subtle">

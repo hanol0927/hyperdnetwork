@@ -7,6 +7,8 @@ import { AssetImage, ScreenshotGallery } from "@/components/media";
 import { Badge, Section } from "@/components/ui/primitives";
 import { contentCategories, contentDetailSlots, contents } from "@/data/contents";
 import { getAsset } from "@/data/assets";
+import { getStore } from "@/lib/store/server";
+import { EditableText } from "@/components/admin/editable-text";
 
 export function generateStaticParams() {
   return contents.map((c) => ({ id: c.id }));
@@ -35,11 +37,14 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
   const c = contents.find((x) => x.id === id);
   if (!c) notFound();
   const cat = contentCategories.find((x) => x.id === c.category)!;
-  const banner = getAsset(`content.${id}.banner`);
+  const store = await getStore();
+  const banner = getAsset(`content.${id}.banner`, store.images);
   const links = related[id] ?? [];
+  const edit = store.contents[id] ?? {};
+  const description = edit.description ?? c.description;
 
   return (
-    <DocPage href="/contents" title={c.name} description={c.description} extraCrumbs={[{ label: c.name }]}>
+    <DocPage href="/contents" title={c.name} description={description} extraCrumbs={[{ label: c.name }]}>
       <div className="mb-10">
         {banner?.exists ? (
           <AssetImage id={`content.${id}.banner`} priority zoomable sizes="(max-width: 768px) 100vw, 800px" />
@@ -72,13 +77,15 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
           )}
           <div className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-6">
             <dt className="text-[14px] text-fg-3">설명</dt>
-            <dd className="text-fg">{c.description}</dd>
+            <dd className="text-fg">
+              <EditableText kind="content" id={id} field="description" label="설명" value={description} original={c.description} />
+            </dd>
           </div>
         </dl>
       </Section>
 
       <Section id="how-to" title="이용 방법">
-        <p className="text-fg-3">정보 추가 예정</p>
+        <EditableText kind="content" id={id} field="howto" label="이용 방법" value={edit.howto} original={undefined} markdown />
       </Section>
 
       {links.length > 0 && (

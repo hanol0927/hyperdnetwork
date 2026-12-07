@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, Circle } from "lucide-react";
-import { assets, getAsset } from "@/data/assets";
+import { assets } from "@/data/assets";
+import { useAssetResolver } from "@/components/site-data";
 import { AssetImage } from "@/components/media";
 import { Badge } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -10,7 +11,8 @@ import { cn } from "@/lib/cn";
 type Filter = "all" | "missing" | "done";
 
 export function AssetInventory() {
-  const resolved = useMemo(() => assets.map((a) => getAsset(a.id)!), []);
+  const resolve = useAssetResolver();
+  const resolved = useMemo(() => assets.map((a) => resolve(a.id)!), [resolve]);
   const pages = useMemo(() => Array.from(new Set(resolved.map((a) => a.page))), [resolved]);
   const [filter, setFilter] = useState<Filter>("missing");
   const [page, setPage] = useState<string>("all");

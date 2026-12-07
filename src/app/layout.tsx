@@ -4,6 +4,7 @@ import "./globals.css";
 import { AppShell } from "@/components/layout/app-shell";
 import { themeScript } from "@/components/layout/theme";
 import { site } from "@/data/site";
+import { getPublicSiteData } from "@/lib/store/server";
 
 /**
  * Bithumb Gothic Original — SIL Open Font License 1.1 (Copyright © 2026 Bithumb Co., Ltd.)
@@ -43,14 +44,16 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // 관리자가 올린 이미지·수정한 텍스트 (저장 시 캐시가 무효화되어 다시 만들어짐)
+  const siteData = await getPublicSiteData();
   return (
     <html lang="ko" data-theme="light" className={bithumb.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <AppShell>{children}</AppShell>
+        <AppShell siteData={siteData}>{children}</AppShell>
       </body>
     </html>
   );

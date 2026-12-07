@@ -5,6 +5,7 @@ import {
   Coins,
   Gamepad2,
   Home,
+  Megaphone,
   Settings2,
   ShieldCheck,
   Swords,
@@ -30,6 +31,7 @@ export const navigation: NavGroup[] = [
     title: "시작하기",
     items: [
       { href: "/", title: "홈", description: "하이퍼드 네트워크 공식 위키", icon: Home },
+      { href: "/patch-notes", title: "패치노트", description: "서버 업데이트 소식", icon: Megaphone },
       { href: "/rules", title: "서버 규칙", description: "서버에서 지켜야 할 기본 규칙", icon: ShieldCheck },
       { href: "/gym-rules", title: "체육관 규칙", description: "체육관 도전 전 반드시 확인할 규칙", icon: Swords },
       { href: "/commands", title: "명령어", description: "편리한 서버 이용을 위한 명령어", icon: Terminal },

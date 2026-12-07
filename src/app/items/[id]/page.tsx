@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { DocPage } from "@/components/layout/doc-page";
 import { AssetImage, ComparisonImage, ScreenshotGallery } from "@/components/media";
-import { Pending, Section } from "@/components/ui/primitives";
+import { Section } from "@/components/ui/primitives";
 import { catalogByKey, wikiItems } from "@/data/items";
 import { allSystems } from "@/data/systems";
 import { boxesContaining } from "@/lib/item-sources";
+import { getStore } from "@/lib/store/server";
+import { ItemInfoFields } from "./item-info";
 
 export function generateStaticParams() {
   return wikiItems.map((w) => ({ id: w.key }));
@@ -26,11 +28,7 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
   if (!w) notFound();
   const it = catalogByKey[id];
   const sources = boxesContaining(id);
-  const fields: [string, string | null][] = [
-    ["상세 설명", w.description],
-    ["사용 방법", w.usage],
-    ["획득 방법", w.acquisition],
-  ];
+  const edit = (await getStore()).items[id] ?? {};
   const system = w.relatedSystem ? allSystems.find((s) => s.id === w.relatedSystem) : undefined;
 
   return (
@@ -46,18 +44,14 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
       }
     >
       <Section id="info" title="아이템 정보">
-        {fields.some(([, v]) => v) ? (
-          <dl className="divide-y divide-line border-y border-line">
-            {fields.map(([k, v]) => (
-              <div key={k} className="grid gap-1 py-4 sm:grid-cols-[140px_1fr] sm:gap-6">
-                <dt className="text-[14px] text-fg-3">{k}</dt>
-                <dd className="text-fg">{v ?? <Pending />}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-fg-3">상세 설명, 사용 방법, 획득 방법은 정보 추가 예정입니다.</p>
-        )}
+        <ItemInfoFields
+          id={id}
+          fields={[
+            { field: "description", label: "상세 설명", value: edit.description ?? w.description, original: w.description },
+            { field: "usage", label: "사용 방법", value: edit.usage ?? w.usage, original: w.usage },
+            { field: "acquisition", label: "획득 방법", value: edit.acquisition ?? w.acquisition, original: w.acquisition },
+          ]}
+        />
       </Section>
 
       {(sources.length > 0 || system) && (

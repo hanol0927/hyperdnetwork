@@ -12,6 +12,10 @@ import { ThemeToggle } from "./theme";
 import { IconButton } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/primitives";
 import { BackToTop } from "./back-to-top";
+import { SiteDataProvider } from "@/components/site-data";
+import { AdminProvider } from "@/components/admin/admin-context";
+import { AdminBar } from "@/components/admin/admin-bar";
+import type { PublicSiteData } from "@/lib/store/types";
 import { useClientValue } from "@/lib/use-client-value";
 
 // Motion 기능 번들은 첫 렌더 이후 비동기로 불러옵니다 (초기 JS 감소).
@@ -111,44 +115,49 @@ function MobileNav() {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, siteData }: { children: React.ReactNode; siteData: PublicSiteData }) {
   return (
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
-        <SearchProvider>
-          <a
-            href="#main"
-            className="fixed top-2 left-2 z-[60] -translate-y-16 rounded-[8px] bg-primary px-4 py-2 text-[14px] text-on-primary transition-transform focus:translate-y-0"
-          >
-            본문으로 건너뛰기
-          </a>
-          <header className="fixed inset-x-0 top-0 z-40 h-[var(--header-h)] border-b border-line bg-[color-mix(in_oklab,var(--bg)_92%,transparent)] backdrop-blur-[10px]">
-            <div className="mx-auto flex h-full max-w-[1600px] items-center gap-1.5 px-2 sm:gap-3 sm:px-5">
-              <MobileNav />
-              <Brand />
-              <div className="flex min-w-0 flex-1 justify-end px-0 md:justify-center md:px-2">
-                <SearchTrigger />
-              </div>
-              <span
-                className="hidden h-9 items-center gap-1.5 rounded-[8px] px-2.5 text-[13px] text-fg-2 sm:flex"
-                title="현재 언어: 한국어"
-                lang="ko"
+        <SiteDataProvider value={siteData}>
+          <AdminProvider>
+            <SearchProvider>
+              <a
+                href="#main"
+                className="fixed top-2 left-2 z-[60] -translate-y-16 rounded-[8px] bg-primary px-4 py-2 text-[14px] text-on-primary transition-transform focus:translate-y-0"
               >
-                <Languages className="size-4 text-fg-3" aria-hidden />
-                한국어
-              </span>
-              <ThemeToggle />
-            </div>
-          </header>
+                본문으로 건너뛰기
+              </a>
+              <header className="fixed inset-x-0 top-0 z-40 h-[var(--header-h)] border-b border-line bg-[color-mix(in_oklab,var(--bg)_92%,transparent)] backdrop-blur-[10px]">
+                <div className="mx-auto flex h-full max-w-[1600px] items-center gap-1.5 px-2 sm:gap-3 sm:px-5">
+                  <MobileNav />
+                  <Brand />
+                  <div className="flex min-w-0 flex-1 justify-end px-0 md:justify-center md:px-2">
+                    <SearchTrigger />
+                  </div>
+                  <span
+                    className="hidden h-9 items-center gap-1.5 rounded-[8px] px-2.5 text-[13px] text-fg-2 sm:flex"
+                    title="현재 언어: 한국어"
+                    lang="ko"
+                  >
+                    <Languages className="size-4 text-fg-3" aria-hidden />
+                    한국어
+                  </span>
+                  <ThemeToggle />
+                </div>
+              </header>
 
-          <div className="mx-auto flex max-w-[1600px] pt-[var(--header-h)]">
-            <aside aria-label="문서 탐색" className="sticky top-[var(--header-h)] hidden h-[calc(100dvh-var(--header-h))] w-[var(--sidebar-w)] shrink-0 overflow-y-auto border-r border-line bg-sidebar px-3 py-6 lg:block">
-              <SidebarNav />
-            </aside>
-            <div className="min-w-0 flex-1">{children}</div>
-          </div>
-          <BackToTop />
-        </SearchProvider>
+              <div className="mx-auto flex max-w-[1600px] pt-[var(--header-h)]">
+                <aside aria-label="문서 탐색" className="sticky top-[var(--header-h)] hidden h-[calc(100dvh-var(--header-h))] w-[var(--sidebar-w)] shrink-0 overflow-y-auto border-r border-line bg-sidebar px-3 py-6 lg:block">
+                  <SidebarNav />
+                </aside>
+                <div className="min-w-0 flex-1">{children}</div>
+              </div>
+              <BackToTop />
+              <AdminBar />
+            </SearchProvider>
+          </AdminProvider>
+        </SiteDataProvider>
       </MotionConfig>
     </LazyMotion>
   );

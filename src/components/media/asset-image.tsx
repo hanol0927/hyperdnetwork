@@ -5,7 +5,10 @@ import Image from "next/image";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, m } from "motion/react";
 import { ChevronLeft, ChevronRight, ImageIcon, ImageOff, Maximize2, X } from "lucide-react";
-import { getAsset, type ResolvedAsset } from "@/data/assets";
+import type { ResolvedAsset } from "@/data/assets";
+import { useAsset } from "@/components/site-data";
+import { useAdmin } from "@/components/admin/admin-context";
+import { ImageDropOverlay } from "@/components/admin/image-drop";
 import { cn } from "@/lib/cn";
 
 const IS_DEV = process.env.NODE_ENV === "development";
@@ -90,12 +93,13 @@ export function AssetImage({
   rounded = "rounded-[12px]",
   onOpen,
 }: AssetImageProps) {
-  const asset = getAsset(id);
+  const asset = useAsset(id);
+  const { editing } = useAdmin();
   const [broken, setBroken] = useState(false);
   const [open, setOpen] = useState(false);
   if (!asset) return null;
-  // 선택 이미지는 실제 서비스에서 미등록 시 영역을 만들지 않습니다.
-  if (!asset.exists && asset.optional && !IS_DEV) return null;
+  // 선택 이미지는 실제 서비스에서 미등록 시 영역을 만들지 않습니다. (관리자 편집 모드에서는 등록할 수 있게 표시)
+  if (!asset.exists && asset.optional && !IS_DEV && !editing) return null;
 
   const autoRatio = asset.ratio === "auto" && asset.exists && asset.width && asset.height;
   const boxStyle = autoRatio ? { aspectRatio: `${asset.width} / ${asset.height}` } : undefined;
@@ -110,6 +114,7 @@ export function AssetImage({
     return (
       <div className={box} style={boxStyle}>
         <ImagePlaceholder asset={asset} compact={compact} broken={broken} />
+        <ImageDropOverlay asset={asset} compact={compact} />
       </div>
     );
 
@@ -131,7 +136,21 @@ export function AssetImage({
     />
   );
 
-  if (!canZoom) return <div className={box} style={boxStyle}>{img}</div>;
+  if (!canZoom)
+    return (
+      <div className={box} style={boxStyle}>
+        {img}
+        <ImageDropOverlay asset={asset} compact={compact} />
+      </div>
+    );
+
+  if (editing)
+    return (
+      <div className={box} style={boxStyle}>
+        {img}
+        <ImageDropOverlay asset={asset} compact={compact} />
+      </div>
+    );
 
   return (
     <>
