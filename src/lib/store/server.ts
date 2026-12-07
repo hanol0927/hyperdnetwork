@@ -2,22 +2,27 @@ import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
-import { BlobNotFoundError, BlobPreconditionFailedError, head, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 import { emptyStore, type PublicSiteData, type SiteStore } from "./types";
 
 /**
  * 관리자 데이터 저장소
  *
  * - 배포(Vercel): Vercel Blob — BLOB_READ_WRITE_TOKEN 환경 변수가 있으면 사용
- *   · 데이터:  hyperd/store.json (한 파일)
+ *   · 데이터:  hyperd/store/v-<시각>-<무작위>.json  (저장할 때마다 새 파일, 덮어쓰지 않음)
  *   · 이미지:  hyperd/images/<에셋 ID>-<무작위>.<확장자>
+ *   공개 Blob 주소는 지역별 CDN에 캐시되어, 같은 주소를 덮어쓰면 지역마다 옛 내용이 남습니다.
+ *   그래서 데이터는 항상 새 주소로 저장하고, 최신 버전은 list()(캐시 없는 Blob API)로 찾습니다.
+ *   각 버전 파일의 내용은 바뀌지 않으므로 CDN 캐시와 상관없이 항상 정확합니다.
  * - 로컬 개발: Blob 토큰이 없으면 .data/store.json 과 public/uploads/ 에 저장
  * - 이미지를 교체·되돌려도 이전 파일은 지우지 않습니다. 옛 주소를 담은 캐시된 페이지가
  *   잠시 남아 있을 수 있어, 바로 지우면 이미지가 깨지기 때문입니다.
  * - 배포 환경에서 토큰이 없으면 읽기는 빈 데이터, 쓰기는 오류(저장소 미연결)
  */
 
-const STORE_PATH = "hyperd/store.json";
+const VERSION_PREFIX = "hyperd/store/";
+const LEGACY_PATH = "hyperd/store.json";
+const KEEP_VERSIONS = 20;
 const TAG = "site-store";
 const LOCAL_DIR = join(process.cwd(), ".data");
 const LOCAL_FILE = join(LOCAL_DIR, "store.json");
@@ -50,48 +55,51 @@ function normalize(raw: unknown): SiteStore {
   };
 }
 
-/** 원본에서 직접 읽기 (캐시 없음). etag는 동시 저장 충돌 감지용 */
-async function readRaw(): Promise<{ store: SiteStore; etag?: string }> {
+/** 저장된 버전 목록 (최신 순) — list()는 CDN을 거치지 않는 Blob API입니다. */
+async function listVersions() {
+  const { blobs } = await list({ prefix: VERSION_PREFIX, limit: 1000 });
+  return blobs.sort((x, y) => new Date(y.uploadedAt).getTime() - new Date(x.uploadedAt).getTime());
+}
+
+/** 원본에서 직접 읽기 (캐시 없음) */
+async function readRaw(): Promise<SiteStore> {
   const mode = storageMode();
   if (mode === "blob") {
-    // 1) head(): Blob API에서 직접 받는 최신 메타데이터 — 조건부 쓰기에 쓸 etag의 기준
-    let meta;
-    try {
-      meta = await head(STORE_PATH);
-    } catch (e) {
-      if (e instanceof BlobNotFoundError) return { store: emptyStore() };
-      throw e;
+    const [latest] = await listVersions();
+    if (latest) {
+      // 버전 파일은 내용이 절대 바뀌지 않으므로 CDN을 거쳐도 항상 정확합니다.
+      const res = await fetch(latest.url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`저장소를 읽지 못했습니다 (${res.status})`);
+      return normalize(await res.json());
     }
-    // 2) 본문: 공개 URL은 CDN에 최대 60초 캐시되므로, etag를 쿼리에 붙여 항상 최신 버전을 받습니다.
-    //    (캐시된 옛 내용을 읽으면 etag가 어긋나 저장이 실패하거나, 지워진 이미지 주소가 다시 쓰일 수 있음)
-    const res = await fetch(`${meta.url}?v=${encodeURIComponent(meta.etag)}`, { cache: "no-store" });
-    if (!res.ok) throw new Error(`저장소를 읽지 못했습니다 (${res.status})`);
-    return { store: normalize(await res.json()), etag: meta.etag };
+    // 이전 방식(hyperd/store.json 한 파일)으로 저장된 데이터 이전: 원본 저장소에서 직접 읽기
+    const legacy = await get(LEGACY_PATH, { access: "public", useCache: false }).catch(() => null);
+    if (legacy && legacy.statusCode === 200) return normalize(await new Response(legacy.stream).json());
+    return emptyStore();
   }
   if (mode === "local") {
     try {
-      return { store: normalize(JSON.parse(await readFile(LOCAL_FILE, "utf8"))) };
+      return normalize(JSON.parse(await readFile(LOCAL_FILE, "utf8")));
     } catch {
-      return { store: emptyStore() };
+      return emptyStore();
     }
   }
-  return { store: emptyStore() };
+  return emptyStore();
 }
 
 /** 페이지 렌더링용 — 저장 시 무효화되는 캐시 */
 export const getStore = unstable_cache(
   async () => {
     try {
-      return (await readRaw()).store;
+      return await readRaw();
     } catch (e) {
       console.error("[store] 읽기 실패", e);
       return emptyStore();
     }
   },
-  // 키를 바꾸면 이전 배포의 캐시를 버리고 새로 읽습니다.
-  // revalidate: 저장 시 즉시 무효화되지만, 혹시 어긋난 캐시가 남아도 5분 안에 스스로 바로잡힙니다.
-  ["hyperd-site-store-v2"],
-  { tags: [TAG], revalidate: 300 },
+  // 키를 바꾸면 이전 배포의 캐시를 버리고 새로 읽습니다. 저장할 때마다 태그로 즉시 무효화됩니다.
+  ["hyperd-site-store-v3"],
+  { tags: [TAG] },
 );
 
 export async function getPublicSiteData(): Promise<PublicSiteData> {
@@ -99,44 +107,47 @@ export async function getPublicSiteData(): Promise<PublicSiteData> {
   return { images: s.images, contents: s.contents, items: s.items };
 }
 
-/**
- * 읽기 → 수정 → 쓰기. Blob에서는 etag 조건부 쓰기로 다른 관리자의 동시 저장을 덮어쓰지 않으며,
- * 충돌하면 최신 데이터로 한 번 더 시도합니다.
- */
+/** 같은 서버 인스턴스 안에서 저장이 겹치지 않도록 순서대로 처리 */
+let queue: Promise<unknown> = Promise.resolve();
+
+/** 읽기 → 수정 → 새 버전으로 쓰기 */
 export async function updateStore<T>(mutate: (s: SiteStore) => T): Promise<T> {
   const mode = storageMode();
   if (mode === "none") throw new StorageUnavailableError();
 
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const { store, etag } = await readRaw();
+  const run = async () => {
+    const store = await readRaw();
     const result = mutate(store);
     const body = JSON.stringify(store);
-    try {
-      if (mode === "blob") {
-        await put(STORE_PATH, body, {
-          access: "public",
-          contentType: "application/json",
-          addRandomSuffix: false,
-          cacheControlMaxAge: 60,
-          ...(etag ? { ifMatch: etag } : { allowOverwrite: true }),
-        });
-      } else {
-        await mkdir(LOCAL_DIR, { recursive: true });
-        await writeFile(LOCAL_FILE, body, "utf8");
-      }
-      revalidateAll();
-      return result;
-    } catch (e) {
-      const conflict = e instanceof BlobPreconditionFailedError || (e instanceof Error && /precondition/i.test(e.message));
-      if (conflict && attempt < 2) {
-        await new Promise((r) => setTimeout(r, 250 * (attempt + 1)));
-        continue;
-      }
-      if (conflict) throw new Error("다른 저장 작업과 겹쳤습니다. 잠시 후 다시 시도해 주세요.");
-      throw e;
+    if (mode === "blob") {
+      await put(`${VERSION_PREFIX}v-${Date.now()}.json`, body, {
+        access: "public",
+        contentType: "application/json",
+        addRandomSuffix: true,
+        // 내용이 바뀌지 않는 파일이므로 오래 캐시해도 안전
+        cacheControlMaxAge: 60 * 60 * 24 * 365,
+      });
+      await pruneVersions();
+    } else {
+      await mkdir(LOCAL_DIR, { recursive: true });
+      await writeFile(LOCAL_FILE, body, "utf8");
     }
+    revalidateAll();
+    return result;
+  };
+  const next = queue.then(run, run);
+  queue = next.catch(() => {});
+  return next;
+}
+
+/** 오래된 데이터 버전 정리 (최근 20개 보관 — 실수했을 때 Blob 화면에서 되살릴 수 있도록) */
+async function pruneVersions() {
+  try {
+    const old = (await listVersions()).slice(KEEP_VERSIONS);
+    if (old.length) await del(old.map((b) => b.url));
+  } catch (e) {
+    console.warn("[store] 이전 버전 정리 실패", e);
   }
-  throw new Error("저장 충돌이 반복되었습니다. 잠시 후 다시 시도해 주세요.");
 }
 
 /** 저장 직후 모든 페이지가 다음 방문 때 새 데이터로 다시 만들어지도록 */
