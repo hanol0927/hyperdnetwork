@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/admin-auth";
 import { assetById } from "@/data/assets";
-import { deleteImageFile, saveImageFile, StorageUnavailableError, updateStore } from "@/lib/store/server";
+import { saveImageFile, StorageUnavailableError, updateStore } from "@/lib/store/server";
 import { IMAGE_TYPES, LIMITS } from "@/lib/store/types";
 
 function fail(e: unknown) {
@@ -29,12 +29,10 @@ export async function POST(req: Request) {
 
   try {
     const url = await saveImageFile(assetId, file);
-    const previous = await updateStore((s) => {
-      const prev = s.images[assetId]?.url;
+    // 이전 파일은 캐시된 페이지가 깨지지 않도록 지우지 않습니다.
+    await updateStore((s) => {
       s.images[assetId] = { url, width, height, updatedAt: new Date().toISOString() };
-      return prev;
     });
-    await deleteImageFile(previous);
     return Response.json({ ok: true, url });
   } catch (e) {
     return fail(e);
@@ -48,12 +46,9 @@ export async function DELETE(req: Request) {
   const assetId = new URL(req.url).searchParams.get("assetId") ?? "";
   if (!assetById[assetId]) return Response.json({ error: "알 수 없는 이미지 자리입니다." }, { status: 400 });
   try {
-    const previous = await updateStore((s) => {
-      const prev = s.images[assetId]?.url;
+    await updateStore((s) => {
       delete s.images[assetId];
-      return prev;
     });
-    await deleteImageFile(previous);
     return Response.json({ ok: true });
   } catch (e) {
     return fail(e);

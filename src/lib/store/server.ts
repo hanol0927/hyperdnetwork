@@ -1,8 +1,8 @@
 import "server-only";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
-import { BlobPreconditionFailedError, del, get, put } from "@vercel/blob";
+import { BlobNotFoundError, BlobPreconditionFailedError, head, put } from "@vercel/blob";
 import { emptyStore, type PublicSiteData, type SiteStore } from "./types";
 
 /**
@@ -12,6 +12,8 @@ import { emptyStore, type PublicSiteData, type SiteStore } from "./types";
  *   · 데이터:  hyperd/store.json (한 파일)
  *   · 이미지:  hyperd/images/<에셋 ID>-<무작위>.<확장자>
  * - 로컬 개발: Blob 토큰이 없으면 .data/store.json 과 public/uploads/ 에 저장
+ * - 이미지를 교체·되돌려도 이전 파일은 지우지 않습니다. 옛 주소를 담은 캐시된 페이지가
+ *   잠시 남아 있을 수 있어, 바로 지우면 이미지가 깨지기 때문입니다.
  * - 배포 환경에서 토큰이 없으면 읽기는 빈 데이터, 쓰기는 오류(저장소 미연결)
  */
 
@@ -52,10 +54,19 @@ function normalize(raw: unknown): SiteStore {
 async function readRaw(): Promise<{ store: SiteStore; etag?: string }> {
   const mode = storageMode();
   if (mode === "blob") {
-    const res = await get(STORE_PATH, { access: "public", useCache: false });
-    if (!res || res.statusCode !== 200) return { store: emptyStore() };
-    const text = await new Response(res.stream).text();
-    return { store: normalize(JSON.parse(text)), etag: res.blob.etag };
+    // 1) head(): Blob API에서 직접 받는 최신 메타데이터 — 조건부 쓰기에 쓸 etag의 기준
+    let meta;
+    try {
+      meta = await head(STORE_PATH);
+    } catch (e) {
+      if (e instanceof BlobNotFoundError) return { store: emptyStore() };
+      throw e;
+    }
+    // 2) 본문: 공개 URL은 CDN에 최대 60초 캐시되므로, etag를 쿼리에 붙여 항상 최신 버전을 받습니다.
+    //    (캐시된 옛 내용을 읽으면 etag가 어긋나 저장이 실패하거나, 지워진 이미지 주소가 다시 쓰일 수 있음)
+    const res = await fetch(`${meta.url}?v=${encodeURIComponent(meta.etag)}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`저장소를 읽지 못했습니다 (${res.status})`);
+    return { store: normalize(await res.json()), etag: meta.etag };
   }
   if (mode === "local") {
     try {
@@ -114,7 +125,12 @@ export async function updateStore<T>(mutate: (s: SiteStore) => T): Promise<T> {
       revalidateAll();
       return result;
     } catch (e) {
-      if (e instanceof BlobPreconditionFailedError && attempt < 2) continue;
+      const conflict = e instanceof BlobPreconditionFailedError || (e instanceof Error && /precondition/i.test(e.message));
+      if (conflict && attempt < 2) {
+        await new Promise((r) => setTimeout(r, 250 * (attempt + 1)));
+        continue;
+      }
+      if (conflict) throw new Error("다른 저장 작업과 겹쳤습니다. 잠시 후 다시 시도해 주세요.");
       throw e;
     }
   }
@@ -152,15 +168,4 @@ export async function saveImageFile(assetId: string, file: File): Promise<string
   await mkdir(LOCAL_UPLOADS, { recursive: true });
   await writeFile(join(LOCAL_UPLOADS, name), Buffer.from(await file.arrayBuffer()));
   return `/uploads/${name}`;
-}
-
-/** 교체·삭제된 이전 이미지 파일 정리 (실패해도 무시) */
-export async function deleteImageFile(url: string | undefined) {
-  if (!url) return;
-  try {
-    if (url.startsWith("/uploads/")) await unlink(join(LOCAL_UPLOADS, url.slice("/uploads/".length)));
-    else if (storageMode() === "blob") await del(url);
-  } catch (e) {
-    console.warn("[store] 이전 이미지 삭제 실패", e);
-  }
 }
