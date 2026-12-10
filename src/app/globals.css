@@ -113,8 +113,8 @@
   --color-brand-600: var(--brand-600);
   --color-brand-700: var(--brand-700);
 
-  --font-sans: var(--font-bithumb), "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, var(--font-bithumb), monospace;
+  --font-sans: "Jalnan Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Jalnan Gothic", monospace;
 
   --radius-sm: 6px;
   --radius-md: 8px;

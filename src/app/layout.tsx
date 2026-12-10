@@ -1,25 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import "./fonts.css";
 import "./globals.css";
 import { AppShell } from "@/components/layout/app-shell";
 import { themeScript } from "@/components/layout/theme";
 import { site } from "@/data/site";
 import { getPublicSiteData } from "@/lib/store/server";
-
-/**
- * Bithumb Gothic Original — SIL Open Font License 1.1 (Copyright © 2026 Bithumb Co., Ltd.)
- * 원본 TTF(public/fonts)를 무손실 WOFF2로 변환해 로컬에서 제공합니다. 외부 CDN 미사용.
- * 제공된 굵기는 하나뿐이므로 weight 범위를 선언해 브라우저의 가짜 볼드 합성을 막습니다.
- */
-const bithumb = localFont({
-  src: "./fonts/BithumbGothic-Original.woff2",
-  weight: "100 900",
-  style: "normal",
-  display: "swap",
-  variable: "--font-bithumb",
-  fallback: ["Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "sans-serif"],
-  adjustFontFallback: "Arial",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -48,9 +33,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // 관리자가 올린 이미지·수정한 텍스트 (저장 시 캐시가 무효화되어 다시 만들어짐)
   const siteData = await getPublicSiteData();
   return (
-    <html lang="ko" data-theme="light" className={bithumb.variable} suppressHydrationWarning>
+    <html lang="ko" data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* 첫 화면에 필요한 폰트(영문·기호, 자주 쓰는 한글)를 미리 불러와 글꼴 교체 깜빡임을 줄입니다 */}
+        <link rel="preload" href="/fonts/JalnanGothic-basic.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/JalnanGothic-common.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
         <AppShell siteData={siteData}>{children}</AppShell>
