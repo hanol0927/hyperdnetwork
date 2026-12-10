@@ -2,7 +2,7 @@ import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
-import { del, get, list, put } from "@vercel/blob";
+import { get, list, put } from "@vercel/blob";
 import { emptyStore, type PublicSiteData, type SiteStore } from "./types";
 import { defaultData } from "@/data/defaults";
 import type { SiteDataSet } from "@/lib/data/types";
@@ -24,7 +24,6 @@ import type { SiteDataSet } from "@/lib/data/types";
 
 const VERSION_PREFIX = "hyperd/store/";
 const LEGACY_PATH = "hyperd/store.json";
-const KEEP_VERSIONS = 20;
 const TAG = "site-store";
 const LOCAL_DIR = join(process.cwd(), ".data");
 const LOCAL_FILE = join(LOCAL_DIR, "store.json");
@@ -92,23 +91,23 @@ async function readRaw(): Promise<SiteStore> {
 }
 
 /** 페이지 렌더링용 — 저장 시 무효화되는 캐시 */
+// 읽기에 실패하면 예외를 그대로 던져 캐시에 남기지 않습니다.
+// (저장소가 잠시 막혔을 때 '빈 데이터'가 캐시되어 복구 후에도 사진·편집 내용이 안 보이던 문제 방지)
 const cachedStore = unstable_cache(
-  async () => {
-    try {
-      return await readRaw();
-    } catch (e) {
-      console.error("[store] 읽기 실패", e);
-      return emptyStore();
-    }
-  },
+  async () => readRaw(),
   // 키를 바꾸면 이전 배포의 캐시를 버리고 새로 읽습니다. 저장할 때마다 태그로 즉시 무효화됩니다.
-  ["hyperd-site-store-v4"],
+  ["hyperd-site-store-v5"],
   { tags: [TAG] },
 );
 
 /** 캐시에 예전 형식으로 저장된 값이 있어도 항상 최신 형식으로 맞춰서 돌려줍니다. */
 export async function getStore(): Promise<SiteStore> {
-  return normalize(await cachedStore());
+  try {
+    return normalize(await cachedStore());
+  } catch (e) {
+    console.error("[store] 읽기 실패 — 원본 데이터로 표시합니다", e);
+    return emptyStore();
+  }
 }
 
 /** 원본 기본값 + 관리자가 저장한 묶음 = 사이트에 보이는 최종 데이터 */
@@ -152,7 +151,6 @@ export async function updateStore<T>(mutate: (s: SiteStore) => T): Promise<T> {
         // 내용이 바뀌지 않는 파일이므로 오래 캐시해도 안전
         cacheControlMaxAge: 60 * 60 * 24 * 365,
       });
-      await pruneVersions();
     } else {
       await mkdir(LOCAL_DIR, { recursive: true });
       await writeFile(LOCAL_FILE, body, "utf8");
@@ -165,15 +163,6 @@ export async function updateStore<T>(mutate: (s: SiteStore) => T): Promise<T> {
   return next;
 }
 
-/** 오래된 데이터 버전 정리 (최근 20개 보관 — 실수했을 때 Blob 화면에서 되살릴 수 있도록) */
-async function pruneVersions() {
-  try {
-    const old = (await listVersions()).slice(KEEP_VERSIONS);
-    if (old.length) await del(old.map((b) => b.url));
-  } catch (e) {
-    console.warn("[store] 이전 버전 정리 실패", e);
-  }
-}
 
 /** 저장 직후 모든 페이지가 다음 방문 때 새 데이터로 다시 만들어지도록 */
 export function revalidateAll() {
