@@ -14,7 +14,7 @@ export type ImageOverride = {
   updatedAt: string;
 };
 
-export type ContentTextField = "description" | "howto";
+export type ContentTextField = "description";
 export type ItemTextField = "description" | "usage" | "acquisition";
 
 export type PatchNote = {

@@ -3,7 +3,7 @@ import { getData, StorageUnavailableError, updateStore } from "@/lib/store/serve
 import { LIMITS } from "@/lib/store/types";
 
 const FIELDS = {
-  content: ["description", "howto"],
+  content: ["description"],
   item: ["description", "usage"],
 } as const;
 

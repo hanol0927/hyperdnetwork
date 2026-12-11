@@ -150,7 +150,7 @@ const PATTERNS: { re: RegExp; make: (m: RegExpMatchArray, name: string) => Omit<
     make: (m, n) => ({ ...SPEC.banner, src: `/images/contents/${m[1]}/banner.webp`, alt: `${n} 배너`, purpose: `${n} 상세 배너`, page: "콘텐츠 상세", optional: true }),
   },
   {
-    re: new RegExp(`^content\\.(${SLUG})\\.(howto|play|reward)$`),
+    re: new RegExp(`^content\\.(${SLUG})\\.(play|reward)$`),
     make: (m, n) => {
       const label = contentDetailSlots.find((x) => x.suffix === m[2])!.label;
       return { ...SPEC.shot, src: `/images/contents/${m[1]}/${m[2]}.webp`, alt: `${n} — ${label}`, purpose: `${n} · ${label}`, page: "콘텐츠 상세", optional: true };

@@ -9,7 +9,6 @@ import { contentCategories, contentDetailSlots, contents } from "@/data/contents
 import { DataEditButton } from "@/components/admin/data-editor";
 import { getAsset } from "@/data/assets";
 import { getData, getStore } from "@/lib/store/server";
-import { EditableText } from "@/components/admin/editable-text";
 
 export function generateStaticParams() {
   return contents.map((c) => ({ id: c.id }));
@@ -43,7 +42,6 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
   const store = await getStore();
   const banner = getAsset(`content.${id}.banner`, store.images, c.name);
   const links = related[id] ?? [];
-  const edit = store.contents[id] ?? {};
   const description = c.description;
 
   return (
@@ -85,10 +83,6 @@ export default async function ContentDetailPage({ params }: { params: Promise<{ 
             </dd>
           </div>
         </dl>
-      </Section>
-
-      <Section id="how-to" title="이용 방법">
-        <EditableText kind="content" id={id} field="howto" label="이용 방법" value={edit.howto} original={undefined} markdown />
       </Section>
 
       {links.length > 0 && (

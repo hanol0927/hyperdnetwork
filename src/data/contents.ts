@@ -53,7 +53,6 @@ export const featuredContentIds = ["pokedex", "gym-battle", "raid-den", "dynamax
 
 /** 콘텐츠 상세 페이지의 선택 이미지 슬롯 */
 export const contentDetailSlots = [
-  { suffix: "howto", label: "이용 방법 스크린샷" },
   { suffix: "play", label: "플레이 화면" },
   { suffix: "reward", label: "보상 화면" },
 ] as const;
