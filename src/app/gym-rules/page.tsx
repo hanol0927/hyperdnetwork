@@ -9,7 +9,7 @@ import { BannedFinder } from "./banned-finder";
 
 export const metadata: Metadata = {
   title: "체육관 규칙",
-  description: "체육관 도전 전 반드시 확인해야 할 공통 규칙, 기본 규칙, 금지 기술·특성·아이템입니다.",
+  description: "체육관 도전 전 반드시 확인해야 할 공통 규칙, 기본 규칙, 금지 기술·특성입니다.",
 };
 
 function NumberedList({ items }: { items: string[] }) {

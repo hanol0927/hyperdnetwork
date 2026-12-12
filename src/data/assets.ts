@@ -79,7 +79,6 @@ add({ id: "gym.leader", src: "/images/gym/screenshots/leader.webp", alt: "체육
 add({ id: "gym.battle-start", src: "/images/gym/screenshots/battle-start.webp", alt: "체육관 배틀 시작 화면", purpose: "배틀 시작 화면", page: "체육관 규칙", spec: "shot", optional: true });
 add({ id: "gym.entry", src: "/images/gym/screenshots/entry.webp", alt: "포켓몬 엔트리 설정 화면", purpose: "포켓몬 엔트리 설정 화면", page: "체육관 규칙", spec: "shot", optional: true });
 add({ id: "gym.level-limit", src: "/images/gym/screenshots/level-limit.webp", alt: "체육관 레벨 제한 안내", purpose: "레벨 제한 안내 이미지", page: "체육관 규칙", spec: "shot", optional: true });
-add({ id: "gym.banned-balloon", src: "/images/items/balloon.png", alt: "풍선", purpose: "금지 아이템 텍스처 (풍선)", page: "체육관 규칙", spec: "item" });
 
 /* 명령어 */
 for (const c of commands) {
@@ -191,9 +190,6 @@ export function resolveAssetDef(id: string, name?: string): AssetDef | undefined
   return undefined;
 }
 
-/** 버그 아이템 이미지 ID (기존 풍선은 원래 ID 유지) */
-export const bugItemAssetId = (id: string) => (id === "balloon" ? "gym.banned-balloon" : `bug.${id}`);
-
 /** 현재 데이터(관리자가 추가한 항목 포함)의 전체 이미지 자리 목록 — 이미지 관리 화면용 */
 export function buildAssetDefs(data: SiteDataSet): (AssetDef & { name?: string })[] {
   const out: (AssetDef & { name?: string })[] = [...list];
@@ -217,7 +213,6 @@ export function buildAssetDefs(data: SiteDataSet): (AssetDef & { name?: string }
   }
   for (const c of data.commands) push(`commands.${c.id}`, c.syntax);
   for (const s of data.systems) push(`systems.${s.id}`, s.name);
-  for (const b of data.bugItems) push(bugItemAssetId(b.id), b.name);
   return out;
 }
 

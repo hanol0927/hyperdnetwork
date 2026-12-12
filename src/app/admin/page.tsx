@@ -79,7 +79,7 @@ export default async function AdminPage() {
 
       <Section id="data" title="데이터 편집" description="각 페이지의 편집 버튼과 같은 편집기입니다. 저장하면 사이트 전체에 바로 반영됩니다.">
         <ul className="divide-y divide-line border-y border-line">
-          {(Object.keys(SCHEMAS) as DatasetKey[]).map((k) => (
+          {(Object.keys(SCHEMAS) as DatasetKey[]).filter((k) => k !== "bugItems").map((k) => (
             <li key={k} className="flex items-center justify-between gap-3 py-3">
               <span className="min-w-0">
                 <span className="text-fg">{SCHEMAS[k].title}</span>

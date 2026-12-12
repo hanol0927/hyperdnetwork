@@ -37,7 +37,6 @@ export function buildSearchIndex(data: SiteDataSet): SearchEntry[] {
     push({ id: `move-cat-${gi}`, kind: "금지 기술", title: g.category, detail: g.moves.join(", ") + (g.andMore ? " 등" : ""), href: "/gym-rules#banned-moves" });
   });
   data.bannedAbilities.forEach((a, i) => push({ id: `ability-${i}`, kind: "금지 특성", title: a, detail: "체육관 금지 특성", href: "/gym-rules#banned-abilities" }));
-  data.bugItems.forEach((b) => push({ id: `bug-${b.id}`, kind: "아이템", title: b.name, detail: "체육관 버그 아이템 (사용 금지)", href: "/gym-rules#bug-items" }));
 
   for (const c of data.commands)
     push({ id: `cmd-${c.id}`, kind: "명령어", title: c.syntax, detail: c.description, href: `/commands#cmd-${c.id}`, extra: `${c.command ?? ""} ${c.examples.join(" ")}` });

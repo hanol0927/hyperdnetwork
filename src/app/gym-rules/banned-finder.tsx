@@ -3,11 +3,8 @@
 import { useMemo, useState } from "react";
 import { Ban, Search, X } from "lucide-react";
 import { useData } from "@/components/site-data";
-import { bugItemAssetId } from "@/data/assets";
 import { DataEditButton } from "@/components/admin/data-editor";
 import { Section } from "@/components/ui/primitives";
-import { ItemImage } from "@/components/media";
-import { cn } from "@/lib/cn";
 
 function Mark({ text, q }: { text: string; q: string }) {
   if (!q) return <>{text}</>;
@@ -23,7 +20,7 @@ function Mark({ text, q }: { text: string; q: string }) {
 }
 
 export function BannedFinder() {
-  const { bannedMoves, bannedAbilities, bugItems } = useData();
+  const { bannedMoves, bannedAbilities } = useData();
   const [q, setQ] = useState("");
   const query = q.trim();
 
@@ -38,19 +35,18 @@ export function BannedFinder() {
     [query, bannedMoves],
   );
   const abilities = bannedAbilities.filter((a) => !query || a.includes(query));
-  const items = bugItems.filter((b) => !query || b.name.includes(query));
-  const total = moves.reduce((n, g) => n + g.hit.length, 0) + abilities.length + items.length;
+  const total = moves.reduce((n, g) => n + g.hit.length, 0) + abilities.length;
 
   return (
     <>
       <div className="sticky top-[calc(var(--header-h)+12px)] z-10 mt-12 -mb-2">
         <label className="relative flex h-11 items-center rounded-[10px] border border-line bg-surface shadow-[0_6px_16px_-10px_rgb(23_26_43/0.25)] focus-within:border-primary">
           <Search className="ml-3.5 size-4 shrink-0 text-fg-3" aria-hidden />
-          <span className="sr-only">금지 기술·특성·아이템 검색</span>
+          <span className="sr-only">금지 기술·특성 검색</span>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="금지 기술, 특성, 아이템 이름으로 확인하기"
+            placeholder="금지 기술, 특성 이름으로 확인하기"
             className="h-full w-full bg-transparent px-3 text-[15px] text-fg outline-none"
           />
           {q && (
@@ -117,23 +113,6 @@ export function BannedFinder() {
           </ul>
         ) : (
           <p className="text-[14px] text-fg-3">일치하는 금지 특성이 없습니다.</p>
-        )}
-      </Section>
-
-      <Section id="bug-items" title="버그 아이템" description="버그로 인해 체육관에서 사용할 수 없는 아이템입니다." actions={<DataEditButton dataset="bugItems" />}>
-        {items.length ? (
-          <ul className="flex flex-wrap gap-3">
-            {items.map((b) => (
-              <li key={b.id} className={cn("flex items-center gap-3 rounded-[12px] border border-line py-2.5 pr-5 pl-2.5")}>
-                <ItemImage id={bugItemAssetId(b.id)} name={b.name} size={44} />
-                <span className="text-fg">
-                  <Mark text={b.name} q={query} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[14px] text-fg-3">일치하는 버그 아이템이 없습니다.</p>
         )}
       </Section>
     </>
