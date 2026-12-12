@@ -6,7 +6,8 @@ import { DocPage } from "@/components/layout/doc-page";
 import { AssetImage, ComparisonImage, ScreenshotGallery } from "@/components/media";
 import { Section } from "@/components/ui/primitives";
 import { wikiItems } from "@/data/items";
-import { boxesContaining, itemBaseText } from "@/lib/data/helpers";
+import { itemBaseText } from "@/lib/data/helpers";
+import { apiBoxesContaining, getApiSheet } from "@/lib/api-sheet";
 import { getData, getStore } from "@/lib/store/server";
 import { ItemInfoFields } from "./item-info";
 import { DataEditButton } from "@/components/admin/data-editor";
@@ -29,7 +30,9 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
   const it = data.items.find((x) => x.key === id);
   if (!it) notFound();
   const w = itemBaseText(id);
-  const sources = boxesContaining(data, id);
+  const sheet = await getApiSheet(data);
+  const sources = apiBoxesContaining(sheet, id);
+  const exchange = sheet.exchanges.flatMap((x) => x.entries.filter((e) => e.key === id).map((e) => ({ anchor: x.anchor, title: x.title, e })));
   const edit = (await getStore()).items[id] ?? {};
   const related = wikiItems.find((x) => x.key === id)?.relatedSystem;
   const system = related ? data.systems.find((s) => s.id === related) : undefined;
@@ -56,17 +59,30 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
         />
       </Section>
 
-      {(sources.length > 0 || system) && (
+      {(sources.length > 0 || exchange.length > 0 || system) && (
         <Section id="related" title="관련 정보" description="위키에 등록된 데이터에서 이 아이템이 등장하는 곳입니다.">
           <ul className="flex flex-col gap-2">
             {sources.map((s) => (
-              <li key={s.id}>
-                <Link href={`/rewards/api#box-${s.id}`} className="group flex items-center justify-between gap-3 rounded-[10px] border border-line px-4 py-3 transition-colors hover:bg-bg-subtle">
+              <li key={s.anchor}>
+                <Link href={`/rewards/api#${s.anchor}`} className="group flex items-center justify-between gap-3 rounded-[10px] border border-line px-4 py-3 transition-colors hover:bg-bg-subtle">
                   <span className="text-fg">
                     API 보상 · {s.name} 구성품
-                    {s.qty.some(Boolean) && (
-                      <span className="ml-2 text-[14px] text-fg-3 tabular">{s.qty.filter(Boolean).map((q) => `${q!.toLocaleString("ko-KR")}개`).join(" / ")}</span>
-                    )}
+                    <span className="ml-2 text-[14px] text-fg-3 tabular">
+                      {s.entries.map((e) => `${e.qty !== null ? `${e.qty.toLocaleString("ko-KR")}개 ` : ""}${e.number !== null ? `${e.number}%` : e.value}`).join(" / ")}
+                    </span>
+                  </span>
+                  <ArrowUpRight className="size-4 text-fg-3 group-hover:text-primary" aria-hidden />
+                </Link>
+              </li>
+            ))}
+            {exchange.map(({ anchor, title, e }, i) => (
+              <li key={`ex-${i}`}>
+                <Link href={`/rewards/api#${anchor}`} className="group flex items-center justify-between gap-3 rounded-[10px] border border-line px-4 py-3 transition-colors hover:bg-bg-subtle">
+                  <span className="text-fg">
+                    {title}
+                    <span className="ml-2 text-[14px] text-fg-3 tabular">
+                      {e.qty !== null ? `${e.qty.toLocaleString("ko-KR")}개 = ` : ""}퍼드코인 {e.number ?? e.value}개
+                    </span>
                   </span>
                   <ArrowUpRight className="size-4 text-fg-3 group-hover:text-primary" aria-hidden />
                 </Link>

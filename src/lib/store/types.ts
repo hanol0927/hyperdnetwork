@@ -48,6 +48,8 @@ export type PublicSiteData = Pick<SiteStore, "images" | "contents" | "items" | "
   data: SiteDataSet;
   /** 관리자가 덮어쓴 묶음 이름 (편집기에서 '원본으로 되돌리기' 표시용) */
   overridden: string[];
+  /** 통합 검색용 API 보상 요약 (하이퍼드 시트지에서 불러옴) */
+  apiSearch?: { anchor: string; title: string; detail: string; items: string[] }[];
 };
 
 export const LIMITS = {

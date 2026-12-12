@@ -6,16 +6,13 @@ import { m } from "motion/react";
 import { useLocationHash } from "@/lib/use-client-value";
 import { cn } from "@/lib/cn";
 
-const tabs = [
-  { id: "player", label: "플레이어 API" },
-  { id: "owner", label: "서버장 API" },
-] as const;
+export type ApiTab = { id: string; label: string; content: React.ReactNode; /** 이 탭 안에 있는 앵커들 */ anchors: string[] };
 
-export function ApiTabs({ player, owner, ownerAnchors }: { player: React.ReactNode; owner: React.ReactNode; ownerAnchors: string[] }) {
-  // 탭은 URL 해시에서 파생됩니다 (#box-premium-hyper → 서버장 탭).
+export function ApiTabs({ tabs }: { tabs: ApiTab[] }) {
+  // 탭은 URL 해시에서 파생됩니다 (#box-owner-500 → 서버장 탭).
   // 사용자가 탭을 직접 고르면 그 해시에 대해서만 선택을 기억하고, 해시가 바뀌면 다시 해시를 따릅니다.
   const hash = useLocationHash();
-  const fromHash = ownerAnchors.includes(hash) ? "owner" : "player";
+  const fromHash = tabs.find((t) => t.id === hash || t.anchors.includes(hash))?.id ?? tabs[0]?.id ?? "";
   const [choice, setChoice] = useState<{ hash: string; value: string } | null>(null);
   const value = choice && choice.hash === hash ? choice.value : fromHash;
   const setValue = (v: string) => setChoice({ hash, value: v });
@@ -30,13 +27,13 @@ export function ApiTabs({ player, owner, ownerAnchors }: { player: React.ReactNo
 
   return (
     <Tabs.Root value={value} onValueChange={setValue}>
-      <Tabs.List aria-label="API 보상 구분" className="mb-6 inline-flex gap-1 rounded-[10px] border border-line bg-bg-subtle p-1">
+      <Tabs.List aria-label="API 보상 구분" className="mb-6 inline-flex max-w-full gap-1 overflow-x-auto rounded-[10px] border border-line bg-bg-subtle p-1">
         {tabs.map((t) => (
           <Tabs.Trigger
             key={t.id}
             value={t.id}
             className={cn(
-              "relative h-9 rounded-[7px] px-4 text-[14px] transition-colors duration-150",
+              "relative h-9 shrink-0 rounded-[7px] px-4 text-[14px] transition-colors duration-150",
               value === t.id ? "text-fg" : "text-fg-2 hover:text-fg",
             )}
           >
@@ -54,7 +51,7 @@ export function ApiTabs({ player, owner, ownerAnchors }: { player: React.ReactNo
       {tabs.map((t) => (
         <Tabs.Content key={t.id} value={t.id} className="outline-none">
           <m.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
-            {t.id === "player" ? player : owner}
+            {t.content}
           </m.div>
         </Tabs.Content>
       ))}

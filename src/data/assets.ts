@@ -167,6 +167,10 @@ const PATTERNS: { re: RegExp; make: (m: RegExpMatchArray, name: string) => Omit<
     },
   },
   {
+    re: new RegExp(`^box\\.(${SLUG})$`),
+    make: (m, n) => ({ ...SPEC.box, src: `/images/rewards/api/${m[1]}.png`, alt: n, purpose: `${n} 이미지`, page: "API 보상" }),
+  },
+  {
     re: new RegExp(`^commands\\.(${SLUG})$`),
     make: (m, n) => ({ ...SPEC.gui, src: `/images/commands/${m[1]}.webp`, alt: `${n} 실행 화면`, purpose: `${n} 실행 결과`, page: "명령어", optional: true }),
   },

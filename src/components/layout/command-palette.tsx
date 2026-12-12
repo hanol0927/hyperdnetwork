@@ -6,7 +6,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, m } from "motion/react";
 import { CornerDownLeft, FileText, Search, SearchX } from "lucide-react";
 import { buildSearchIndex, search, type SearchEntry } from "@/lib/search-index";
-import { useData } from "@/components/site-data";
+import { useSiteData } from "@/components/site-data";
 import { flatNav } from "@/data/navigation";
 import { Kbd } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
@@ -42,8 +42,8 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const data = useData();
-  const searchIndex = useMemo(() => buildSearchIndex(data), [data]);
+  const { data, apiSearch } = useSiteData();
+  const searchIndex = useMemo(() => buildSearchIndex(data, apiSearch), [data, apiSearch]);
   const quickLinks = useMemo(() => searchIndex.filter((e) => e.kind === "페이지" && e.href !== "/"), [searchIndex]);
   const results = useMemo(() => (query.trim() ? search(searchIndex, query) : quickLinks), [query, searchIndex, quickLinks]);
 

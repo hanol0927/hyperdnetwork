@@ -5,6 +5,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { themeScript } from "@/components/layout/theme";
 import { site } from "@/data/site";
 import { getPublicSiteData } from "@/lib/store/server";
+import { getApiSheet } from "@/lib/api-sheet";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -32,6 +33,12 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // 관리자가 올린 이미지·수정한 텍스트 (저장 시 캐시가 무효화되어 다시 만들어짐)
   const siteData = await getPublicSiteData();
+  // 통합 검색에서 API 보상 상자·교환처도 찾을 수 있도록 요약만 내려보냅니다 (10분 캐시)
+  const api = await getApiSheet(siteData.data);
+  siteData.apiSearch = [
+    ...api.boxes.map((b) => ({ anchor: b.anchor, title: b.name, detail: `${b.audience === "owner" ? "서버장" : "플레이어"} API${b.api !== null ? ` ${b.api}개` : ""} 보상 상자`, items: b.entries.map((e) => e.name) })),
+    ...api.exchanges.map((x) => ({ anchor: x.anchor, title: x.title, detail: "퍼드코인 교환", items: x.entries.map((e) => e.name) })),
+  ];
   return (
     <html lang="ko" data-theme="light" suppressHydrationWarning>
       <head>

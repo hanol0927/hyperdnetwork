@@ -1,8 +1,6 @@
 import { flatNav } from "@/data/navigation";
-import { boxes, type BoxId } from "@/data/api-rewards";
 import { systemGroups } from "@/data/systems";
 import type { SiteDataSet } from "@/lib/data/types";
-import { boxName, itemName } from "@/lib/data/helpers";
 
 export type SearchKind = "페이지" | "규칙" | "명령어" | "아이템" | "금지 기술" | "금지 특성" | "콘텐츠" | "시스템" | "보상";
 
@@ -18,7 +16,7 @@ export type SearchEntry = {
 };
 
 /** 현재 데이터(관리자 편집 반영)로 검색 목록을 만듭니다. */
-export function buildSearchIndex(data: SiteDataSet): SearchEntry[] {
+export function buildSearchIndex(data: SiteDataSet, apiSearch: { anchor: string; title: string; detail: string; items: string[] }[] = []): SearchEntry[] {
   const entries: SearchEntry[] = [];
   const push = (e: Omit<SearchEntry, "haystack"> & { extra?: string }) => {
     const { extra, ...rest } = e;
@@ -56,10 +54,8 @@ export function buildSearchIndex(data: SiteDataSet): SearchEntry[] {
       extra: systemGroups.find((g) => g.id === s.group)?.title,
     });
 
-  for (const id of Object.keys(boxes) as BoxId[]) {
-    const names = (data.boxContents[id] ?? []).map((c) => itemName(data, c.key)).join(" ");
-    push({ id: `box-${id}`, kind: "보상", title: boxName(data, id), detail: "API 보상 상자", href: `/rewards/api#box-${id}`, extra: names });
-  }
+  for (const b of apiSearch)
+    push({ id: `api-${b.anchor}`, kind: "보상", title: b.title, detail: `${b.detail} · ${b.items.slice(0, 6).join(", ")}`, href: `/rewards/api#${b.anchor}`, extra: b.items.join(" ") });
   return entries;
 }
 
