@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { DocPage } from "@/components/layout/doc-page";
 import { AssetImage, ItemImage } from "@/components/media";
 import { Callout, Skeleton } from "@/components/ui/primitives";
-import { ButtonLink } from "@/components/ui/button";
 import { getData } from "@/lib/store/server";
-import { API_SHEET, getApiSheet, type ApiBox, type ApiEntry, type ApiExchange } from "@/lib/api-sheet";
+import { getApiSheet, type ApiBox, type ApiEntry, type ApiExchange } from "@/lib/api-sheet";
 import type { SiteDataSet } from "@/lib/data/types";
 import { ApiTabs } from "./api-tabs";
 import { cn } from "@/lib/cn";
@@ -211,10 +210,7 @@ async function ApiRewards() {
     <>
       {sheet.source === "snapshot" && (
         <Callout tone="warning" title="실시간 데이터를 불러오지 못했습니다" className="mb-6">
-          <p>Google Sheets 연동에 실패해 {sheet.fetchedAt} 기준으로 저장된 데이터를 표시합니다. 최신 보상은 원본 스프레드시트에서 확인해 주세요.</p>
-          <a href={API_SHEET.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline">
-            원본 스프레드시트 열기 <ExternalLink className="size-3.5" aria-hidden />
-          </a>
+          <p>Google Sheets 연동에 실패해 {sheet.fetchedAt} 기준으로 저장된 데이터를 표시합니다. 잠시 후 다시 확인해 주세요.</p>
         </Callout>
       )}
       <Callout tone="info" className="mb-8">
@@ -249,12 +245,6 @@ export default function ApiRewardsPage() {
       description="API 수량에 따라 지급되는 보상과 상자 구성품·확률, 퍼드코인 교환처입니다."
       wide
       hideToc
-      headerAside={
-        <ButtonLink href={API_SHEET.url} external size="sm">
-          원본 스프레드시트
-          <ExternalLink className="size-3.5" aria-hidden />
-        </ButtonLink>
-      }
     >
       <Suspense fallback={<ApiSkeleton />}>
         <ApiRewards />
