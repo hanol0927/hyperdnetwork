@@ -24,7 +24,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 /** 콘텐츠와 연결된 위키 문서 (데이터에 근거한 링크만) */
 const related: Record<string, { href: string; label: string }[]> = {
-  pokedex: [{ href: "/rewards/pokedex", label: "도감 보상" }],
   "gym-battle": [
     { href: "/gym-rules", label: "체육관 규칙" },
   ],

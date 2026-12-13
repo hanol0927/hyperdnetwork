@@ -17,8 +17,3 @@ export const schedule = {
   timezone: "KST",
 };
 
-export const rewardSheet = {
-  id: "1WmddBRb-J4EIHo0xTkKTgjTCIhLBfTxPL_GtQx63QPA",
-  url: "https://docs.google.com/spreadsheets/d/1WmddBRb-J4EIHo0xTkKTgjTCIhLBfTxPL_GtQx63QPA/edit?usp=sharing",
-  title: "하이퍼드 클리어 및 수집 보상 정리",
-};

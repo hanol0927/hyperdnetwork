@@ -1,6 +1,5 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  BookOpen,
   Box,
   Coins,
   Gamepad2,
@@ -51,7 +50,6 @@ export const navigation: NavGroup[] = [
     title: "보상 안내",
     items: [
       { href: "/rewards/api", title: "API 보상", description: "플레이어·서버장 API 보상과 상자 구성품", icon: Coins },
-      { href: "/rewards/pokedex", title: "도감 보상", description: "도감 달성률별 보상", icon: BookOpen },
     ],
   },
 ];
